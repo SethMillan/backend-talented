@@ -26,6 +26,15 @@ docker compose ps             # el servicio db debe decir "healthy"
 docker compose up -d --build api   # levanta la API en http://localhost:8000
 ```
 
+### Migraciones
+
+```bash
+docker compose exec api alembic upgrade head     # aplica todas las migraciones
+docker compose exec api alembic current          # muestra la versión aplicada
+```
+
+> En **Neon** el esquema 0001 ya existe (se aplicó antes de usar Alembic). Ahí no se corre `upgrade` de la 0001: se marca como aplicada con `alembic stamp 0001`.
+
 - Salud de la API y la base: <http://localhost:8000/salud>
 - Documentación interactiva (Swagger): <http://localhost:8000/docs>
 
@@ -53,6 +62,7 @@ Convención: [Conventional Commits](https://www.conventionalcommits.org/es/) con
 | 1 | `chore(repo)🎉` | Estructura inicial: README, `.gitignore`, `.gitattributes` y `.env.example` | Revisar que el repositorio tenga estos archivos |
 | 2 | `feat(db)🐘` | Postgres 18 con pgvector en Docker; activa `citext` y `vector` al crear la base | `docker compose up -d db` y consultar `pg_extension` |
 | 3 | `feat(api)🚀` | API base en FastAPI con `GET /salud`, configuración por `.env`, conexión con SQLAlchemy y Dockerfile | Abrir `/salud` y `/docs` |
+| 4 | `feat(db)🗃️` | Alembic configurado y migración 0001 con el esquema inicial (20 tablas en 7 esquemas, enums, índices y triggers) | `alembic upgrade head` y contar tablas |
 
 ## Limitaciones conocidas
 
