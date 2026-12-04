@@ -75,6 +75,7 @@ Convención: [Conventional Commits](https://www.conventionalcommits.org/es/) con
 | 10 | `feat(auth)📝` | `POST /registro`: alta como estudiante o empresa con aviso de privacidad aceptado (versión guardada), perfil o empresa inicial y evento de auditoría | Registrarse desde `/docs` con un token de prueba y ver `registrado: true` en `/yo` |
 | 11 | `feat(auth)🛡️` | Dependencias `obtener_cuenta` (exige registro, bloquea cuentas suspendidas, actualiza último acceso) y `requerir_rol`; `GET /cuenta` | Llamar `/cuenta` antes y después de registrarse; suspender la cuenta con SQL y ver el 403 |
 | 12 | `fix(auth)🐛` | `POST /registro` rechaza con 422 un registro que mande el bloque `estudiante` y el bloque `empresa` juntos | Enviar el ejemplo completo de `/docs` y ver el 422 |
+| 13 | `feat(perfil)👤` | `GET /perfil`, `PATCH /perfil` (resumen y datos académicos) y `PUT /perfil/visibilidad` (casillas de lo que ven las empresas), con auditoría | Con un estudiante registrado: leer, editar y cambiar casillas desde `/docs` |
 
 ## Limitaciones conocidas
 

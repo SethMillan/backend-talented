@@ -14,7 +14,7 @@ from app.modulos.identidad.esquemas import SolicitudRegistro
 def registrar_cuenta(sesion: Session, identidad: Identidad, datos: SolicitudRegistro) -> dict:
     """Crea la cuenta, el consentimiento y el perfil (estudiante) o la empresa, todo en una transacción."""
     if not identidad.correo:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "El token no trae correo; no se puede registrar")
+        raise HTTPException(422, "El token no trae correo; no se puede registrar")
 
     existe = sesion.execute(
         text("select 1 from identidad.usuarios where auth_user_id = :id or correo = :correo"),
