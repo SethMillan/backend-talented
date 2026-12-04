@@ -33,8 +33,14 @@ class SolicitudRegistro(BaseModel):
     def validar_tipo(self):
         if not self.acepto_aviso_privacidad:
             raise ValueError("Para registrarte debes aceptar el aviso de privacidad")
-        if self.tipo == "estudiante" and self.estudiante is None:
-            raise ValueError("Faltan los datos de 'estudiante'")
-        if self.tipo == "empresa" and self.empresa is None:
-            raise ValueError("Faltan los datos de 'empresa'")
+        if self.tipo == "estudiante":
+            if self.estudiante is None:
+                raise ValueError("Faltan los datos de 'estudiante'")
+            if self.empresa is not None:
+                raise ValueError("Un registro de estudiante no debe incluir el bloque 'empresa'")
+        if self.tipo == "empresa":
+            if self.empresa is None:
+                raise ValueError("Faltan los datos de 'empresa'")
+            if self.estudiante is not None:
+                raise ValueError("Un registro de empresa no debe incluir el bloque 'estudiante'")
         return self
