@@ -63,6 +63,7 @@ Convención: [Conventional Commits](https://www.conventionalcommits.org/es/) con
 | 2 | `feat(db)🐘` | Postgres 18 con pgvector en Docker; activa `citext` y `vector` al crear la base | `docker compose up -d db` y consultar `pg_extension` |
 | 3 | `feat(api)🚀` | API base en FastAPI con `GET /salud`, configuración por `.env`, conexión con SQLAlchemy y Dockerfile | Abrir `/salud` y `/docs` |
 | 4 | `feat(db)🗃️` | Alembic configurado y migración 0001 con el esquema inicial (20 tablas en 7 esquemas, enums, índices y triggers) | `alembic upgrade head` y contar tablas |
+| 5 | `feat(db)🏢` | Migración 0002: nombre, proveedor de registro y último acceso en usuarios; estado de empresas; `empresa_miembros`; vacantes pausables con descripción y autor | `alembic upgrade head` y revisar columnas |
 
 ## Limitaciones conocidas
 
