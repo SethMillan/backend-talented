@@ -66,6 +66,7 @@ Convención: [Conventional Commits](https://www.conventionalcommits.org/es/) con
 | 5 | `feat(db)🏢` | Migración 0002: nombre, proveedor de registro y último acceso en usuarios; estado de empresas; `empresa_miembros`; vacantes pausables con descripción y autor | `alembic upgrade head` y revisar columnas |
 | 6 | `feat(db)🏅` | Migración 0003: esquema `aprendizaje` (cursos externos e insignias con código de verificación) y esquema `cv` (CV adaptados) | `alembic upgrade head` y revisar los esquemas nuevos |
 | 7 | `feat(db)⭐` | Migración 0004: esquema `reputacion` con reseñas por categoría (1 a 5), una por usuario y empresa, y reportes con flujo de moderación | `alembic upgrade head` |
+| 8 | `feat(db)🧠` | Migración 0005: esquema `autoconocimiento` con evaluaciones Big Five (5 rasgos de 0 a 100), privadas por defecto | `alembic upgrade head` y `alembic current` = `0005` |
 
 ## Limitaciones conocidas
 
