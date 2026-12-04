@@ -7,6 +7,8 @@ from sqlalchemy.orm import Session
 from app.core.config import obtener_configuracion
 from app.core.db import obtener_sesion
 from app.core.seguridad import Identidad, emitir_token_dev, obtener_identidad
+from app.modulos.identidad.esquemas import SolicitudRegistro
+from app.modulos.identidad.servicio import registrar_cuenta
 
 router = APIRouter(tags=["identidad"])
 
@@ -28,6 +30,16 @@ def yo(identidad: Identidad = Depends(obtener_identidad), sesion: Session = Depe
         "registrado": cuenta is not None,
         "cuenta": dict(cuenta) if cuenta else None,
     }
+
+
+@router.post("/registro", status_code=status.HTTP_201_CREATED)
+def registro(
+    datos: SolicitudRegistro,
+    identidad: Identidad = Depends(obtener_identidad),
+    sesion: Session = Depends(obtener_sesion),
+):
+    """Primer paso después de iniciar sesión con Neon Auth: crea la cuenta como estudiante o empresa."""
+    return registrar_cuenta(sesion, identidad, datos)
 
 
 class SolicitudTokenDev(BaseModel):

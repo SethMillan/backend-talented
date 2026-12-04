@@ -16,6 +16,9 @@ class Configuracion(BaseSettings):
     auth_emisor: str | None = None        # "iss" esperado; vacío = no se valida
     auth_audiencia: str | None = None     # "aud" esperado; vacío = no se valida
 
+    # Versión vigente del aviso de privacidad (se guarda en cada consentimiento, RNF-10)
+    aviso_privacidad_version: str = "2026-11"
+
     # Modo desarrollo: permite emitir tokens de prueba firmados localmente (NUNCA en producción)
     auth_modo_dev: bool = False
     auth_secreto_dev: str = "solo-para-desarrollo-local-cambia-esta-cadena-larga"
