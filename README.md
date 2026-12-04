@@ -73,6 +73,7 @@ Convención: [Conventional Commits](https://www.conventionalcommits.org/es/) con
 | 8 | `feat(db)🧠` | Migración 0005: esquema `autoconocimiento` con evaluaciones Big Five (5 rasgos de 0 a 100), privadas por defecto | `alembic upgrade head` y `alembic current` = `0005` |
 | 9 | `feat(auth)🔐` | Validación de JWT de Neon Auth (JWKS, EdDSA/ES256/RS256), tokens de prueba en modo desarrollo y `GET /yo` | Pedir token en `/auth/dev/token` y llamar `/yo` desde `/docs` |
 | 10 | `feat(auth)📝` | `POST /registro`: alta como estudiante o empresa con aviso de privacidad aceptado (versión guardada), perfil o empresa inicial y evento de auditoría | Registrarse desde `/docs` con un token de prueba y ver `registrado: true` en `/yo` |
+| 11 | `feat(auth)🛡️` | Dependencias `obtener_cuenta` (exige registro, bloquea cuentas suspendidas, actualiza último acceso) y `requerir_rol`; `GET /cuenta` | Llamar `/cuenta` antes y después de registrarse; suspender la cuenta con SQL y ver el 403 |
 
 ## Limitaciones conocidas
 

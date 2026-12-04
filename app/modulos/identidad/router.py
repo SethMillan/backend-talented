@@ -5,6 +5,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.config import obtener_configuracion
+from app.core.cuenta import Cuenta, obtener_cuenta
 from app.core.db import obtener_sesion
 from app.core.seguridad import Identidad, emitir_token_dev, obtener_identidad
 from app.modulos.identidad.esquemas import SolicitudRegistro
@@ -40,6 +41,18 @@ def registro(
 ):
     """Primer paso después de iniciar sesión con Neon Auth: crea la cuenta como estudiante o empresa."""
     return registrar_cuenta(sesion, identidad, datos)
+
+
+@router.get("/cuenta")
+def cuenta_actual(cuenta: Cuenta = Depends(obtener_cuenta)):
+    """Cuenta registrada y activa. Responde 403 si no hay registro o si está suspendida."""
+    return {
+        "id": str(cuenta.id),
+        "correo": cuenta.correo,
+        "nombre": cuenta.nombre,
+        "rol": cuenta.rol,
+        "estado": cuenta.estado,
+    }
 
 
 class SolicitudTokenDev(BaseModel):
