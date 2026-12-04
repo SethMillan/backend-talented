@@ -11,6 +11,15 @@ class Configuracion(BaseSettings):
     entorno: str = "local"  # local | desarrollo | produccion
     database_url: str = "postgresql+psycopg://talented:talented_local@localhost:5432/talented"
 
+    # Autenticación con Neon Auth (Better Auth): la API solo valida el JWT con las llaves públicas
+    auth_jwks_url: str | None = None
+    auth_emisor: str | None = None        # "iss" esperado; vacío = no se valida
+    auth_audiencia: str | None = None     # "aud" esperado; vacío = no se valida
+
+    # Modo desarrollo: permite emitir tokens de prueba firmados localmente (NUNCA en producción)
+    auth_modo_dev: bool = False
+    auth_secreto_dev: str = "solo-para-desarrollo-local-cambia-esta-cadena-larga"
+
 
 @lru_cache
 def obtener_configuracion() -> Configuracion:

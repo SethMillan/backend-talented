@@ -35,6 +35,10 @@ docker compose exec api alembic current          # muestra la versión aplicada
 
 > En **Neon** el esquema 0001 ya existe (se aplicó antes de usar Alembic). Ahí no se corre `upgrade` de la 0001: se marca como aplicada con `alembic stamp 0001`.
 
+### Autenticación en local
+
+La API valida el JWT de Neon Auth con `AUTH_JWKS_URL`. Para probar sin frontend, con `AUTH_MODO_DEV=true` existe `POST /auth/dev/token`, que emite un token de prueba firmado localmente (el mismo correo siempre genera el mismo usuario). En producción `AUTH_MODO_DEV` debe ser `false`.
+
 - Salud de la API y la base: <http://localhost:8000/salud>
 - Documentación interactiva (Swagger): <http://localhost:8000/docs>
 
@@ -67,6 +71,7 @@ Convención: [Conventional Commits](https://www.conventionalcommits.org/es/) con
 | 6 | `feat(db)🏅` | Migración 0003: esquema `aprendizaje` (cursos externos e insignias con código de verificación) y esquema `cv` (CV adaptados) | `alembic upgrade head` y revisar los esquemas nuevos |
 | 7 | `feat(db)⭐` | Migración 0004: esquema `reputacion` con reseñas por categoría (1 a 5), una por usuario y empresa, y reportes con flujo de moderación | `alembic upgrade head` |
 | 8 | `feat(db)🧠` | Migración 0005: esquema `autoconocimiento` con evaluaciones Big Five (5 rasgos de 0 a 100), privadas por defecto | `alembic upgrade head` y `alembic current` = `0005` |
+| 9 | `feat(auth)🔐` | Validación de JWT de Neon Auth (JWKS, EdDSA/ES256/RS256), tokens de prueba en modo desarrollo y `GET /yo` | Pedir token en `/auth/dev/token` y llamar `/yo` desde `/docs` |
 
 ## Limitaciones conocidas
 

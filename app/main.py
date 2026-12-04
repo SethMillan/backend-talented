@@ -2,6 +2,7 @@
 from fastapi import FastAPI
 
 from app.core.config import obtener_configuracion
+from app.modulos.identidad.router import router as router_identidad
 from app.modulos.salud.router import router as router_salud
 
 configuracion = obtener_configuracion()
@@ -13,3 +14,4 @@ app = FastAPI(
 )
 
 app.include_router(router_salud)
+app.include_router(router_identidad)
