@@ -1,7 +1,8 @@
 """Modelos del módulo de perfil del estudiante."""
 from datetime import date
+from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 # Secciones que el estudiante puede mostrar u ocultar a las empresas (casillas de visibilidad).
 # La fecha de nacimiento y el correo nunca se comparten con empresas.
@@ -28,3 +29,35 @@ class CambiosPerfil(BaseModel):
     es_egresado: bool | None = None
     fecha_nacimiento: date | None = None
     datos_revisados: bool | None = Field(default=None, description="El estudiante confirma que revisó los datos extraídos del CV")
+
+
+class Estudio(BaseModel):
+    institucion: str = Field(min_length=2, max_length=200, examples=["Instituto Tecnológico de Morelia"])
+    titulo: str | None = Field(default=None, max_length=200, examples=["Ingeniería en Sistemas Computacionales"])
+    nivel: Literal["bachillerato", "tsu", "licenciatura", "ingenieria", "maestria", "doctorado", "curso"] | None = None
+    fecha_inicio: date | None = None
+    fecha_fin: date | None = None
+    en_curso: bool = False
+
+    @model_validator(mode="after")
+    def validar_fechas(self):
+        if self.fecha_inicio and self.fecha_fin and self.fecha_fin < self.fecha_inicio:
+            raise ValueError("La fecha de fin no puede ser anterior a la de inicio")
+        if self.en_curso and self.fecha_fin:
+            raise ValueError("Un estudio en curso no lleva fecha de fin")
+        return self
+
+
+class Experiencia(BaseModel):
+    organizacion: str = Field(min_length=2, max_length=200, examples=["Acme Software"])
+    puesto: str | None = Field(default=None, max_length=200, examples=["Residente de desarrollo"])
+    tipo: Literal["empleo", "residencia", "practicas", "proyecto", "voluntariado"]
+    descripcion: str | None = Field(default=None, max_length=2000)
+    fecha_inicio: date | None = None
+    fecha_fin: date | None = None
+
+    @model_validator(mode="after")
+    def validar_fechas(self):
+        if self.fecha_inicio and self.fecha_fin and self.fecha_fin < self.fecha_inicio:
+            raise ValueError("La fecha de fin no puede ser anterior a la de inicio")
+        return self
