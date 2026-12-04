@@ -15,6 +15,18 @@ API de **Talented**, la plataforma que conecta a estudiantes y recién egresados
 | Trabajos en segundo plano | Redis + cola de tareas |
 | Contenedores | Docker Compose |
 
+## Cómo levantarlo en local
+
+Requisitos: Docker Desktop.
+
+```bash
+cp .env.example .env          # en PowerShell: copy .env.example .env
+docker compose up -d db       # levanta Postgres 18 con pgvector
+docker compose ps             # el servicio db debe decir "healthy"
+```
+
+Conexión: `postgresql://talented:talented_local@localhost:5432/talented`
+
 ## Plan del MVP
 
 | Fase | Alcance |
@@ -35,6 +47,7 @@ Convención: [Conventional Commits](https://www.conventionalcommits.org/es/) con
 | # | Commit | Qué se hizo | Cómo probarlo |
 | --- | --- | --- | --- |
 | 1 | `chore(repo)🎉` | Estructura inicial: README, `.gitignore`, `.gitattributes` y `.env.example` | Revisar que el repositorio tenga estos archivos |
+| 2 | `feat(db)🐘` | Postgres 18 con pgvector en Docker; activa `citext` y `vector` al crear la base | `docker compose up -d db` y consultar `pg_extension` |
 
 ## Limitaciones conocidas
 

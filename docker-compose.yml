@@ -1,0 +1,23 @@
+services:
+  db:
+    image: pgvector/pgvector:pg18
+    container_name: talented-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-talented}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-talented_local}
+      POSTGRES_DB: ${POSTGRES_DB:-talented}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # En Postgres 18 los datos viven dentro de /var/lib/postgresql/<versión>
+      - talented-db-data:/var/lib/postgresql
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  talented-db-data:
