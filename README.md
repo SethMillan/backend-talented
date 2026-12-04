@@ -65,6 +65,7 @@ Convención: [Conventional Commits](https://www.conventionalcommits.org/es/) con
 | 4 | `feat(db)🗃️` | Alembic configurado y migración 0001 con el esquema inicial (20 tablas en 7 esquemas, enums, índices y triggers) | `alembic upgrade head` y contar tablas |
 | 5 | `feat(db)🏢` | Migración 0002: nombre, proveedor de registro y último acceso en usuarios; estado de empresas; `empresa_miembros`; vacantes pausables con descripción y autor | `alembic upgrade head` y revisar columnas |
 | 6 | `feat(db)🏅` | Migración 0003: esquema `aprendizaje` (cursos externos e insignias con código de verificación) y esquema `cv` (CV adaptados) | `alembic upgrade head` y revisar los esquemas nuevos |
+| 7 | `feat(db)⭐` | Migración 0004: esquema `reputacion` con reseñas por categoría (1 a 5), una por usuario y empresa, y reportes con flujo de moderación | `alembic upgrade head` |
 
 ## Limitaciones conocidas
 
