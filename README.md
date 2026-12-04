@@ -1,0 +1,45 @@
+# Talented · Backend
+
+API de **Talented**, la plataforma que conecta a estudiantes y recién egresados del TecNM con vacantes y residencias profesionales, les dice qué les falta para calificar (el *gap*) y les ayuda a cerrarlo.
+
+> Estado: **en desarrollo (MVP)**. Este README se actualiza en cada commit.
+
+## Stack
+
+| Pieza | Tecnología |
+| --- | --- |
+| API | Python 3.12 · FastAPI |
+| Base de datos | PostgreSQL 18 + pgvector (Neon en producción, Docker en local) |
+| Migraciones | SQLAlchemy 2 + Alembic |
+| Autenticación | Neon Auth (Google y correo), validación de JWT en la API |
+| Trabajos en segundo plano | Redis + cola de tareas |
+| Contenedores | Docker Compose |
+
+## Plan del MVP
+
+| Fase | Alcance |
+| --- | --- |
+| 0. Base | Estructura del proyecto, base de datos en Docker, API con `/salud`, migraciones |
+| 1. Identidad | Validación del token de Neon Auth, registro como estudiante o empresa, aviso de privacidad |
+| 2. Perfil y CV | Perfil, estudios, experiencia, habilidades e idiomas; casillas de visibilidad; extracción de datos de un CV en PDF |
+| 3. Vacantes | Catálogo de habilidades, vacantes con filtros (ubicación, modalidad, tipo), detalle, porcentaje de coincidencia y gaps; publicación de vacantes por empresas; importación desde fuentes permitidas |
+| 4. Insignias y CV | Registro de insignias emitidas por el servicio externo de cursos; CV adaptado en PDF |
+| 5. Empresas | Lista de empresas, reseñas y reportes |
+| 6. Autoconocimiento | Evaluación Big Five (apertura, responsabilidad, extraversión, amabilidad, estabilidad emocional) |
+| 7. Administración | Panel de métricas, revisión de vacantes, usuarios y empresas, moderación de reseñas, cursos y auditoría |
+
+## Registro de commits
+
+Convención: [Conventional Commits](https://www.conventionalcommits.org/es/) con emoji, por ejemplo `feat(db)🐘: se agregó ...`.
+
+| # | Commit | Qué se hizo | Cómo probarlo |
+| --- | --- | --- | --- |
+| 1 | `chore(repo)🎉` | Estructura inicial: README, `.gitignore`, `.gitattributes` y `.env.example` | Revisar que el repositorio tenga estos archivos |
+
+## Limitaciones conocidas
+
+- **Cursos con IA:** la generación de cursos la desarrolla otro equipo. Este backend solo recibe las insignias que ese servicio emite.
+- **Vacantes externas:** no se extraen vacantes de LinkedIn (sus términos de uso lo prohíben). Se importarán solo de fuentes con API permitida y las empresas podrán publicar directamente.
+- **Reseñas:** en el MVP no se verifica que quien reseña haya tenido un proceso real con la empresa (RF-25); las reseñas se marcan como no verificadas.
+- **Big Five:** es una herramienta de orientación, no un diagnóstico ni una evaluación psicométrica validada (RF-34).
+- **Base de datos local:** el Docker de este repositorio es solo para pruebas; los datos reales viven en Neon.
