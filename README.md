@@ -23,7 +23,11 @@ Requisitos: Docker Desktop.
 cp .env.example .env          # en PowerShell: copy .env.example .env
 docker compose up -d db       # levanta Postgres 18 con pgvector
 docker compose ps             # el servicio db debe decir "healthy"
+docker compose up -d --build api   # levanta la API en http://localhost:8000
 ```
+
+- Salud de la API y la base: <http://localhost:8000/salud>
+- Documentación interactiva (Swagger): <http://localhost:8000/docs>
 
 Conexión: `postgresql://talented:talented_local@localhost:5432/talented`
 
@@ -48,6 +52,7 @@ Convención: [Conventional Commits](https://www.conventionalcommits.org/es/) con
 | --- | --- | --- | --- |
 | 1 | `chore(repo)🎉` | Estructura inicial: README, `.gitignore`, `.gitattributes` y `.env.example` | Revisar que el repositorio tenga estos archivos |
 | 2 | `feat(db)🐘` | Postgres 18 con pgvector en Docker; activa `citext` y `vector` al crear la base | `docker compose up -d db` y consultar `pg_extension` |
+| 3 | `feat(api)🚀` | API base en FastAPI con `GET /salud`, configuración por `.env`, conexión con SQLAlchemy y Dockerfile | Abrir `/salud` y `/docs` |
 
 ## Limitaciones conocidas
 

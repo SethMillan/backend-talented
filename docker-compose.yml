@@ -19,5 +19,20 @@ services:
       timeout: 3s
       retries: 10
 
+  api:
+    build: .
+    container_name: talented-api
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-talented}:${POSTGRES_PASSWORD:-talented_local}@db:5432/${POSTGRES_DB:-talented}
+      ENTORNO: local
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - ./app:/srv/app          # recarga en caliente al editar el código
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   talented-db-data:
