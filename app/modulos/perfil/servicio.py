@@ -49,11 +49,14 @@ def leer_perfil(sesion: Session, usuario_id: UUID) -> dict:
         {"p": pid},
     ).mappings().all()
     habilidades = sesion.execute(
-        text("""select h.id, h.nombre, h.categoria::text as categoria, ph.nivel, ph.origen::text as origen
+        text("""select h.id, h.nombre, h.categoria::text as categoria, ph.nivel, ph.evidencia, ph.origen::text as origen
                 from perfil.perfil_habilidades ph join catalogo.habilidades h on h.id = ph.habilidad_id
                 where ph.perfil_id = :p order by h.nombre"""),
         {"p": pid},
     ).mappings().all()
+    from app.modulos.perfil.habilidades import etiqueta_nivel  # import local para evitar ciclo
+
+    habilidades = [{**dict(x), "nivel_texto": etiqueta_nivel(x["categoria"], x["nivel"])} for x in habilidades]
     return {
         **{k: v for k, v in base.items() if k != "secciones_visibles"},
         "visibilidad": Visibilidad(**(base["secciones_visibles"] or {})).model_dump(),

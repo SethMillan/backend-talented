@@ -78,6 +78,7 @@ Convención: [Conventional Commits](https://www.conventionalcommits.org/es/) con
 | 13 | `feat(perfil)👤` | `GET /perfil`, `PATCH /perfil` (resumen y datos académicos) y `PUT /perfil/visibilidad` (casillas de lo que ven las empresas), con auditoría | Con un estudiante registrado: leer, editar y cambiar casillas desde `/docs` |
 | 14 | `feat(perfil)🎓` | Alta, edición (reemplazo completo) y borrado de estudios y experiencias del perfil; valida fechas y solo deja tocar lo propio | `POST/PUT/DELETE /perfil/estudios` y `/perfil/experiencias` desde `/docs` y revisar `GET /perfil` |
 | 15 | `feat(catalogo)📚` | Migración 0006 con 62 habilidades base (técnicas, herramientas, blandas e idiomas) y 65 alias; `GET /habilidades?q=` busca sin importar acentos ni mayúsculas | `docker compose exec api alembic upgrade head` y buscar `js`, `english` o `scrum` en `/docs` |
+| 16 | `feat(perfil)🧩` | `PUT/DELETE /perfil/habilidades/{id}`: habilidades del catálogo en el perfil; idiomas con nivel MCER obligatorio (1=A1 … 6=C2) y demás con nivel opcional (1=básico … 5=experto) | Buscar el id en `/habilidades` y asignarlo; ver `nivel_texto` en `GET /perfil` |
 
 ## Limitaciones conocidas
 

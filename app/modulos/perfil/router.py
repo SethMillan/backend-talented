@@ -6,8 +6,8 @@ from sqlalchemy.orm import Session
 
 from app.core.cuenta import Cuenta, requerir_rol
 from app.core.db import obtener_sesion
-from app.modulos.perfil import secciones
-from app.modulos.perfil.esquemas import CambiosPerfil, Estudio, Experiencia, Visibilidad
+from app.modulos.perfil import habilidades, secciones
+from app.modulos.perfil.esquemas import CambiosPerfil, Estudio, Experiencia, HabilidadPerfil, Visibilidad
 from app.modulos.perfil.servicio import actualizar_perfil, cambiar_visibilidad, leer_perfil
 
 router = APIRouter(prefix="/perfil", tags=["perfil"])
@@ -63,4 +63,17 @@ def editar_experiencia(experiencia_id: UUID, datos: Experiencia, cuenta: Cuenta 
 @router.delete("/experiencias/{experiencia_id}", status_code=status.HTTP_204_NO_CONTENT)
 def borrar_experiencia(experiencia_id: UUID, cuenta: Cuenta = Depends(solo_estudiante), sesion: Session = Depends(obtener_sesion)):
     secciones.borrar(sesion, cuenta, "experiencia", experiencia_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# ----- Habilidades e idiomas -----
+@router.put("/habilidades/{habilidad_id}")
+def asignar_habilidad(habilidad_id: UUID, datos: HabilidadPerfil, cuenta: Cuenta = Depends(solo_estudiante), sesion: Session = Depends(obtener_sesion)):
+    """Agrega o actualiza una habilidad del catálogo en el perfil (los idiomas requieren nivel MCER 1–6)."""
+    return habilidades.asignar(sesion, cuenta, habilidad_id, datos)
+
+
+@router.delete("/habilidades/{habilidad_id}", status_code=status.HTTP_204_NO_CONTENT)
+def quitar_habilidad(habilidad_id: UUID, cuenta: Cuenta = Depends(solo_estudiante), sesion: Session = Depends(obtener_sesion)):
+    habilidades.quitar(sesion, cuenta, habilidad_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

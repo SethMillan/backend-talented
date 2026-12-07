@@ -61,3 +61,17 @@ class Experiencia(BaseModel):
         if self.fecha_inicio and self.fecha_fin and self.fecha_fin < self.fecha_inicio:
             raise ValueError("La fecha de fin no puede ser anterior a la de inicio")
         return self
+
+
+# Idiomas: nivel MCER guardado como 1..6
+NIVELES_MCER = {1: "A1", 2: "A2", 3: "B1", 4: "B2", 5: "C1", 6: "C2"}
+# Otras habilidades: 1..5
+NIVELES_HABILIDAD = {1: "básico", 2: "intermedio", 3: "avanzado", 4: "profesional", 5: "experto"}
+
+
+class HabilidadPerfil(BaseModel):
+    nivel: int | None = Field(
+        default=None, ge=1, le=6,
+        description="Idiomas: 1=A1 … 6=C2 (obligatorio). Otras habilidades: 1=básico … 5=experto (opcional).",
+    )
+    evidencia: str | None = Field(default=None, max_length=500, examples=["Proyecto de residencia con FastAPI"])
