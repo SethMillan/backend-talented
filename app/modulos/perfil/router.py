@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.cuenta import Cuenta, requerir_rol
 from app.core.db import obtener_sesion
 from app.core import almacen
-from app.modulos.perfil import cv, habilidades, secciones
+from app.modulos.perfil import cv, habilidades, procesar_cv, secciones
 from app.modulos.perfil.esquemas import CambiosPerfil, Estudio, Experiencia, HabilidadPerfil, Visibilidad
 from app.modulos.perfil.servicio import actualizar_perfil, cambiar_visibilidad, leer_perfil
 
@@ -90,6 +90,12 @@ async def subir_cv(
 ):
     """Sube un CV; queda como el actual y los anteriores se conservan como historial."""
     return await cv.subir(sesion, cuenta, archivo)
+
+
+@router.post("/cv/procesar")
+def procesar_cv_actual(cuenta: Cuenta = Depends(solo_estudiante), sesion: Session = Depends(obtener_sesion)):
+    """Lee el CV actual y llena el perfil con lo que encuentre (origen 'extraido_cv') para que el estudiante lo revise."""
+    return procesar_cv.procesar(sesion, cuenta)
 
 
 @router.get("/cv")

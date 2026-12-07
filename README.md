@@ -80,6 +80,7 @@ Convención: [Conventional Commits](https://www.conventionalcommits.org/es/) con
 | 15 | `feat(catalogo)📚` | Migración 0006 con 62 habilidades base (técnicas, herramientas, blandas e idiomas) y 65 alias; `GET /habilidades?q=` busca sin importar acentos ni mayúsculas | `docker compose exec api alembic upgrade head` y buscar `js`, `english` o `scrum` en `/docs` |
 | 16 | `feat(perfil)🧩` | `PUT/DELETE /perfil/habilidades/{id}`: habilidades del catálogo en el perfil; idiomas con nivel MCER obligatorio (1=A1 … 6=C2) y demás con nivel opcional (1=básico … 5=experto) | Buscar el id en `/habilidades` y asignarlo; ver `nivel_texto` en `GET /perfil` |
 | 17 | `feat(cv)📤` | `POST /perfil/cv` sube el CV en PDF (máx. 5 MB, se revisa la firma del archivo), historial con el actual marcado, descarga y borrado; se guarda en el volumen `talented-almacen` | `docker compose up -d` (crea el volumen) y subir un PDF desde `/docs` |
+| 18 | `feat(cv)🔍` | `POST /perfil/cv/procesar` lee el texto del PDF, ubica secciones y detecta habilidades e idiomas del catálogo (nivel MCER por A1–C2, palabras o TOEFL); queda como tarea en `ia.tareas` | `docker compose up -d --build` (instala pypdf), subir un CV y procesarlo |
 
 ## Limitaciones conocidas
 
