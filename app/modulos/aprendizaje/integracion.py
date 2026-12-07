@@ -1,4 +1,6 @@
 """Lo que hace Talented cuando el servicio de cursos registra un curso o emite una insignia."""
+import json
+
 from fastapi import HTTPException, status
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -8,7 +10,7 @@ from app.core.texto import normalizar
 from app.modulos.aprendizaje.esquemas import CursoExterno, EmisionInsignia
 
 COLUMNAS_CURSO = """c.id, c.id_externo, c.titulo, c.descripcion, c.habilidad_id, h.nombre as habilidad, c.nivel_acreditado,
-    c.calificacion_minima, c.generado_por_ia, c.estado::text as estado, c.creado_en, c.actualizado_en"""
+    c.calificacion_minima, c.generado_por_ia, c.estado::text as estado, c.video_url, c.lecciones, c.creado_en, c.actualizado_en"""
 
 
 def _resolver_habilidad(sesion: Session, datos: CursoExterno):
@@ -31,16 +33,18 @@ def registrar_curso(sesion: Session, id_externo: str, datos: CursoExterno) -> di
     fila = sesion.execute(
         text(
             """insert into aprendizaje.cursos (id_externo, titulo, descripcion, habilidad_id, nivel_acreditado,
-                                                calificacion_minima, generado_por_ia, estado)
-               values (:ext, :titulo, :descripcion, :hab, :nivel, :minima, :ia, cast(:estado as aprendizaje.estado_curso))
+                                                calificacion_minima, generado_por_ia, estado, video_url, lecciones)
+               values (:ext, :titulo, :descripcion, :hab, :nivel, :minima, :ia, cast(:estado as aprendizaje.estado_curso),
+                       :video, cast(:lecciones as jsonb))
                on conflict (id_externo) do update set titulo = excluded.titulo, descripcion = excluded.descripcion,
                  habilidad_id = excluded.habilidad_id, nivel_acreditado = excluded.nivel_acreditado,
                  calificacion_minima = excluded.calificacion_minima, generado_por_ia = excluded.generado_por_ia,
-                 estado = excluded.estado
+                 estado = excluded.estado, video_url = excluded.video_url, lecciones = excluded.lecciones
                returning id, (xmax = 0) as nuevo"""
         ),
         {"ext": id_externo, "titulo": datos.titulo, "descripcion": datos.descripcion, "hab": habilidad_id,
-         "nivel": datos.nivel_acreditado, "minima": datos.calificacion_minima, "ia": datos.generado_por_ia, "estado": datos.estado},
+         "nivel": datos.nivel_acreditado, "minima": datos.calificacion_minima, "ia": datos.generado_por_ia, "estado": datos.estado,
+         "video": datos.video_url, "lecciones": json.dumps([l.model_dump() for l in datos.lecciones])},
     ).mappings().one()
     registrar_evento(sesion, actor_rol=None, accion="registrar_curso" if fila["nuevo"] else "actualizar_curso",
                      entidad="curso", entidad_id=fila["id"], detalle={"id_externo": id_externo, "origen": "servicio_cursos"})
@@ -49,7 +53,9 @@ def registrar_curso(sesion: Session, id_externo: str, datos: CursoExterno) -> di
         text(f"select {COLUMNAS_CURSO} from aprendizaje.cursos c join catalogo.habilidades h on h.id = c.habilidad_id where c.id = :id"),
         {"id": fila["id"]},
     ).mappings().one()
-    return {**dict(curso), "nuevo": fila["nuevo"]}
+    from app.modulos.aprendizaje.insignias import con_videos
+
+    return {**con_videos(dict(curso)), "nuevo": fila["nuevo"]}
 
 
 def emitir_insignia(sesion: Session, datos: EmisionInsignia) -> dict:

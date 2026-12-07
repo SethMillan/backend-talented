@@ -30,7 +30,13 @@ Cada petición lleva el encabezado `X-API-Key` con la llave compartida. En Talen
   "nivel_acreditado": 2,
   "calificacion_minima": 80,
   "generado_por_ia": true,
-  "estado": "activo"
+  "estado": "activo",
+  "video_url": "https://www.youtube.com/watch?v=XXXXXXXXXXX",
+  "lecciones": [
+    { "titulo": "¿Qué es un contenedor?", "video_url": "https://youtu.be/XXXXXXXXXXX", "duracion_min": 8 },
+    { "titulo": "Imágenes y Dockerfile", "video_url": "https://vimeo.com/123456789", "duracion_min": 12 },
+    { "titulo": "Ejercicio práctico", "duracion_min": 20 }
+  ]
 }
 ```
 
@@ -41,6 +47,10 @@ Cada petición lleva el encabezado `X-API-Key` con la llave compartida. En Talen
 | `nivel_acreditado` | no | Idiomas: 1=A1 … 6=C2. Otras habilidades: 1=básico, 2=intermedio, 3=avanzado, 4=profesional, 5=experto. Si se omite, solo acredita que tiene la habilidad |
 | `calificacion_minima` | no (80) | Calificación mínima para emitir la insignia |
 | `estado` | no (`activo`) | `retirado` impide emitir nuevas insignias de ese curso |
+| `video_url` | no | Video principal del curso. Solo enlaces `https` de YouTube o Vimeo |
+| `lecciones` | no | Lista ordenada (máximo 50) con `titulo`, `video_url` opcional (YouTube o Vimeo) y `duracion_min` opcional. Al actualizar el curso, la lista se reemplaza completa |
+
+**Videos.** Talented guarda el enlace original. Al consultar el curso (`GET /cursos/{id_externo}`) devuelve además un `embed_url` para incrustarlo en un `<iframe>`. Los videos de YouTube se incrustan desde `youtube-nocookie.com`, que no rastrea al estudiante hasta que reproduce el video. Los videos de Vimeo privados que dependen de un parámetro `h=` no se soportan todavía.
 
 **Respuestas:** `200` con el curso y `"nuevo": true/false`, o `422` si la habilidad no está en el catálogo.
 

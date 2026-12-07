@@ -67,7 +67,7 @@ docker exec -it talented-db psql -U talented -d talented -c "update identidad.us
 
 ```bash
 docker compose exec api alembic upgrade head   # aplica las pendientes
-docker compose exec api alembic current        # versión actual (hoy: 0008)
+docker compose exec api alembic current        # versión actual (hoy: 0009)
 docker compose exec api alembic downgrade -1   # revierte la última
 ```
 
@@ -81,6 +81,7 @@ docker compose exec api alembic downgrade -1   # revierte la última
 | 0006 | Catálogo base: 62 habilidades e idiomas y 65 alias |
 | 0007 | Fuentes de vacantes (Talented, Adzuna y Jooble) |
 | 0008 | Nivel que acredita cada curso del servicio externo |
+| 0009 | Video principal y lecciones de los cursos |
 
 > En **Neon** la 0001 se aplicó antes de usar Alembic. Ahí primero se marca con `alembic stamp 0001` y después se corre `alembic upgrade head`.
 
@@ -193,7 +194,10 @@ Cada brecha incluye `cursos_sugeridos`: los cursos activos que acreditan esa hab
 | GET | `/insignias` | estudiante | Insignias del estudiante: habilidad, curso, resultado, fecha y código de verificación |
 | PATCH | `/insignias/{id}` | estudiante | Hace pública o privada una insignia |
 | GET | `/insignias/verificar/{codigo}` | público | Confirma una insignia pública (para que un tercero la valide) |
-| GET | `/cursos?habilidad_id=` | registrado | Cursos activos del servicio de cursos |
+| GET | `/cursos?habilidad_id=` | registrado | Cursos activos del servicio de cursos, con número de lecciones y si tienen video |
+| GET | `/cursos/{id_externo}` | registrado | Curso con su video principal y lecciones; cada video trae `embed_url` para incrustarlo |
+
+Los videos solo pueden ser de YouTube o Vimeo (`https`). La API los convierte en una URL para incrustar en un `<iframe>`; los de YouTube usan `youtube-nocookie.com`, que no rastrea al estudiante hasta que reproduce el video. Talented no aloja videos.
 
 **Cómo se calcula** (versión `reglas-v1`):
 - 85% del porcentaje sale de las habilidades: cada una pesa según su importancia (1–5) y vale 1.5 veces más si es obligatoria. Cuenta completa si el estudiante tiene el nivel pedido, proporcional si tiene menos, 70% si no tiene nivel registrado y 0 si no la tiene.
@@ -206,7 +210,7 @@ Estas rutas no usan token de usuario: piden el encabezado `X-API-Key`. El format
 
 | Método | Ruta | Quién | Qué hace |
 | --- | --- | --- | --- |
-| PUT | `/integraciones/cursos/{id_externo}` | servicio de cursos | Registra o actualiza un curso: habilidad, nivel que acredita y calificación mínima |
+| PUT | `/integraciones/cursos/{id_externo}` | servicio de cursos | Registra o actualiza un curso: habilidad, nivel que acredita, calificación mínima, video y lecciones |
 | POST | `/integraciones/insignias` | servicio de cursos | Emite la insignia de un curso aprobado; agrega la habilidad al perfil y sube el nivel sin bajar el que ya tenía |
 
 ### Administración

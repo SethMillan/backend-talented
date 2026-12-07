@@ -3,7 +3,17 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr, Field, model_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
+
+from app.modulos.aprendizaje import videos
+
+
+class Leccion(BaseModel):
+    titulo: str = Field(min_length=2, max_length=200, examples=["¿Qué es un contenedor?"])
+    video_url: str | None = Field(default=None, max_length=500, examples=["https://www.youtube.com/watch?v=dQw4w9WgXcQ"])
+    duracion_min: int | None = Field(default=None, ge=1, le=600)
+
+    _video = field_validator("video_url")(classmethod(lambda cls, v: videos.validar(v)))
 
 
 class CursoExterno(BaseModel):
@@ -15,6 +25,10 @@ class CursoExterno(BaseModel):
     calificacion_minima: float = Field(default=80, ge=0, le=100)
     generado_por_ia: bool = True
     estado: Literal["activo", "retirado"] = "activo"
+    video_url: str | None = Field(default=None, max_length=500, description="Video principal: enlace https de YouTube o Vimeo")
+    lecciones: list[Leccion] = Field(default_factory=list, max_length=50)
+
+    _video = field_validator("video_url")(classmethod(lambda cls, v: videos.validar(v)))
 
     @model_validator(mode="after")
     def una_habilidad(self):

@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.auditoria import registrar_evento
 from app.core.cuenta import Cuenta
+from app.modulos.aprendizaje import videos
 from app.modulos.aprendizaje.integracion import COLUMNAS_CURSO
 
 COLUMNAS_INSIGNIA = """i.id, i.habilidad_id, h.nombre as habilidad, h.categoria::text as categoria, c.titulo as curso,
@@ -54,6 +55,29 @@ def verificar(sesion: Session, codigo: str) -> dict:
     return {**dict(fila), "resultado": float(fila["resultado"]), "valida": True, "emitida_por": "Talented"}
 
 
+def con_videos(curso: dict) -> dict:
+    """Agrega las URL para incrustar del video principal y de cada lección."""
+    lecciones = [{**l, "embed_url": videos.embed_url(l.get("video_url"))} for l in (curso.get("lecciones") or [])]
+    return {
+        **curso,
+        "calificacion_minima": float(curso["calificacion_minima"]),
+        "video_embed_url": videos.embed_url(curso.get("video_url")),
+        "lecciones": lecciones,
+        "duracion_total_min": sum(l.get("duracion_min") or 0 for l in lecciones) or None,
+    }
+
+
+def curso(sesion: Session, id_externo: str) -> dict:
+    fila = sesion.execute(
+        text(f"""select {COLUMNAS_CURSO} from aprendizaje.cursos c join catalogo.habilidades h on h.id = c.habilidad_id
+                 where c.id_externo = :e and c.estado = 'activo'"""),
+        {"e": id_externo},
+    ).mappings().first()
+    if fila is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "El curso no existe o ya no está disponible")
+    return con_videos(dict(fila))
+
+
 def cursos(sesion: Session, habilidad_id: UUID | None = None, solo_activos: bool = True) -> list[dict]:
     condiciones, params = [], {}
     if solo_activos:
@@ -67,7 +91,14 @@ def cursos(sesion: Session, habilidad_id: UUID | None = None, solo_activos: bool
                  {where} order by h.nombre, c.nivel_acreditado nulls first, c.titulo"""),
         params,
     ).mappings().all()
-    return [{**dict(f), "calificacion_minima": float(f["calificacion_minima"])} for f in filas]
+    # En el listado no van las lecciones completas, solo cuántas son y si hay video
+    resultado = []
+    for f in filas:
+        c = con_videos(dict(f))
+        c["num_lecciones"] = len(c.pop("lecciones"))
+        c["tiene_video"] = bool(c["video_embed_url"]) or c["num_lecciones"] > 0
+        resultado.append(c)
+    return resultado
 
 
 def sugeridos_por_habilidad(sesion: Session, habilidad_ids: list[str]) -> dict[str, list[dict]]:

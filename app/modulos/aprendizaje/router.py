@@ -39,3 +39,9 @@ def verificar_insignia(codigo: str = Path(min_length=8, max_length=32), sesion: 
 def listar_cursos(habilidad_id: UUID | None = None, _: Cuenta = Depends(obtener_cuenta), sesion: Session = Depends(obtener_sesion)):
     """Cursos activos del servicio de cursos con IA, opcionalmente de una habilidad."""
     return insignias.cursos(sesion, habilidad_id)
+
+
+@router.get("/cursos/{id_externo}")
+def ver_curso(id_externo: str = Path(max_length=200), _: Cuenta = Depends(obtener_cuenta), sesion: Session = Depends(obtener_sesion)):
+    """Curso con su video principal y lecciones; cada video trae `embed_url` para incrustarlo en el front."""
+    return insignias.curso(sesion, id_externo)
