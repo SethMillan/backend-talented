@@ -1,101 +1,254 @@
 # Talented · Backend
 
-API de **Talented**, la plataforma que conecta a estudiantes y recién egresados del TecNM con vacantes y residencias profesionales, les dice qué les falta para calificar (el *gap*) y les ayuda a cerrarlo.
+API de **Talented**, la plataforma que conecta a estudiantes y recién egresados del TecNM con residencias profesionales, prácticas y primeros empleos. Les dice qué tanto encajan en cada vacante, qué les falta para calificar (la *brecha* o *gap*) y les ayuda a cerrarla.
 
-> Estado: **en desarrollo (MVP)**. Este README se actualiza en cada commit.
+> **Estado:** MVP en desarrollo. Ya funcionan identidad, perfil y CV, vacantes y coincidencias. Lo que falta está en [Próximos cambios](#próximos-cambios).
+
+## Contenido
+
+- [Stack](#stack)
+- [Cómo levantarlo en local](#cómo-levantarlo-en-local)
+- [Variables de entorno](#variables-de-entorno)
+- [Estructura del proyecto](#estructura-del-proyecto)
+- [Endpoints](#endpoints)
+- [Integraciones externas](#integraciones-externas)
+- [Seguridad y privacidad](#seguridad-y-privacidad)
+- [Limitaciones conocidas](#limitaciones-conocidas)
+- [Próximos cambios](#próximos-cambios)
+- [Convención de commits](#convención-de-commits)
 
 ## Stack
 
 | Pieza | Tecnología |
 | --- | --- |
 | API | Python 3.12 · FastAPI |
-| Base de datos | PostgreSQL 18 + pgvector (Neon en producción, Docker en local) |
-| Migraciones | SQLAlchemy 2 + Alembic |
-| Autenticación | Neon Auth (Google y correo), validación de JWT en la API |
-| Trabajos en segundo plano | Redis + cola de tareas |
-| Contenedores | Docker Compose |
+| Base de datos | PostgreSQL 18 con `pgvector` y `citext`: **Neon** en la nube y **Docker** para pruebas locales |
+| Acceso a datos y migraciones | SQLAlchemy 2 (psycopg 3) · Alembic con migraciones en SQL |
+| Autenticación | **Neon Auth** (Better Auth) con Google y correo; la API solo valida el JWT con las llaves públicas (JWKS) |
+| Lectura de PDF | pypdf |
+| Llamadas a APIs externas | httpx |
+| Contenedores | Docker Compose (servicios `db` y `api`) |
 
 ## Cómo levantarlo en local
 
-Requisitos: Docker Desktop.
+**Requisitos:** Docker Desktop y Git.
 
 ```bash
-cp .env.example .env          # en PowerShell: copy .env.example .env
-docker compose up -d db       # levanta Postgres 18 con pgvector
-docker compose ps             # el servicio db debe decir "healthy"
-docker compose up -d --build api   # levanta la API en http://localhost:8000
+git clone https://github.com/SethMillan/backend-talented.git
+cd backend-talented
+cp .env.example .env                  # en PowerShell: copy .env.example .env
+docker compose up -d --build          # levanta Postgres (db) y la API (api)
+docker compose exec api alembic upgrade head   # crea las tablas y carga el catálogo
+```
+
+- Documentación interactiva (Swagger): <http://localhost:8000/docs>
+- Salud de la API y la base: <http://localhost:8000/salud>
+- Conexión directa a la base: `postgresql://talented:talented_local@localhost:5432/talented`
+
+La API recarga sola al editar el código en `app/`. Si cambias `requirements.txt`, vuelve a ejecutar `docker compose up -d --build`.
+
+### Probar sin frontend (tokens de prueba)
+
+Con `AUTH_MODO_DEV=true` existe `POST /auth/dev/token`, que emite un token firmado localmente. El mismo correo siempre corresponde al mismo usuario.
+
+1. En `/docs`, llama `POST /auth/dev/token` con `{"correo": "ana@test.com", "nombre": "Ana"}`.
+2. Copia el `access_token`, pégalo en **Authorize** y dale **Authorize**.
+3. La primera vez, regístrate con `POST /registro` como `estudiante` o `empresa`.
+
+Los tokens de prueba duran 8 horas. **En producción `AUTH_MODO_DEV` debe ser `false`.**
+
+Para probar rutas de administrador, convierte una cuenta directamente en la base (todavía no hay un endpoint para eso):
+
+```bash
+docker exec -it talented-db psql -U talented -d talented -c "update identidad.usuarios set rol='administrador' where correo='ana@test.com';"
 ```
 
 ### Migraciones
 
 ```bash
-docker compose exec api alembic upgrade head     # aplica todas las migraciones
-docker compose exec api alembic current          # muestra la versión aplicada
+docker compose exec api alembic upgrade head   # aplica las pendientes
+docker compose exec api alembic current        # versión actual (hoy: 0007)
+docker compose exec api alembic downgrade -1   # revierte la última
 ```
 
-> En **Neon** el esquema 0001 ya existe (se aplicó antes de usar Alembic). Ahí no se corre `upgrade` de la 0001: se marca como aplicada con `alembic stamp 0001`.
-
-### Autenticación en local
-
-La API valida el JWT de Neon Auth con `AUTH_JWKS_URL`. Para probar sin frontend, con `AUTH_MODO_DEV=true` existe `POST /auth/dev/token`, que emite un token de prueba firmado localmente (el mismo correo siempre genera el mismo usuario). En producción `AUTH_MODO_DEV` debe ser `false`.
-
-- Salud de la API y la base: <http://localhost:8000/salud>
-- Documentación interactiva (Swagger): <http://localhost:8000/docs>
-
-Conexión: `postgresql://talented:talented_local@localhost:5432/talented`
-
-## Plan del MVP
-
-| Fase | Alcance |
+| Migración | Contenido |
 | --- | --- |
-| 0. Base | Estructura del proyecto, base de datos en Docker, API con `/salud`, migraciones |
-| 1. Identidad | Validación del token de Neon Auth, registro como estudiante o empresa, aviso de privacidad |
-| 2. Perfil y CV | Perfil, estudios, experiencia, habilidades e idiomas; casillas de visibilidad; extracción de datos de un CV en PDF |
-| 3. Vacantes | Catálogo de habilidades, vacantes con filtros (ubicación, modalidad, tipo), detalle, porcentaje de coincidencia y gaps; publicación de vacantes por empresas; importación desde fuentes permitidas |
-| 4. Insignias y CV | Registro de insignias emitidas por el servicio externo de cursos; CV adaptado en PDF |
-| 5. Empresas | Lista de empresas, reseñas y reportes |
-| 6. Autoconocimiento | Evaluación Big Five (apertura, responsabilidad, extraversión, amabilidad, estabilidad emocional) |
-| 7. Administración | Panel de métricas, revisión de vacantes, usuarios y empresas, moderación de reseñas, cursos y auditoría |
+| 0001 | Esquema inicial: identidad, perfil, catálogo, vacantes, matching, IA y auditoría |
+| 0002 | Cuentas de empresa, estados de empresa y vacante, nombre y proveedor del usuario |
+| 0003 | Cursos externos, insignias y CV adaptados |
+| 0004 | Reseñas de empresas y sus reportes |
+| 0005 | Evaluaciones Big Five |
+| 0006 | Catálogo base: 62 habilidades e idiomas y 65 alias |
+| 0007 | Fuentes de vacantes (Talented, Adzuna y Jooble) |
 
-## Registro de commits
+> En **Neon** la 0001 se aplicó antes de usar Alembic. Ahí primero se marca con `alembic stamp 0001` y después se corre `alembic upgrade head`.
 
-Convención: [Conventional Commits](https://www.conventionalcommits.org/es/) con emoji, por ejemplo `feat(db)🐘: se agregó ...`.
+## Variables de entorno
 
-| # | Commit | Qué se hizo | Cómo probarlo |
+Se definen en `.env`; la plantilla es `.env.example`. **El `.env` nunca se sube al repositorio.**
+
+| Variable | Para qué sirve |
+| --- | --- |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_PORT` | Base de datos local en Docker |
+| `API_PORT` | Puerto de la API (8000 por defecto) |
+| `AUTH_JWKS_URL` | Llaves públicas de Neon Auth para validar los tokens |
+| `AUTH_MODO_DEV`, `AUTH_SECRETO_DEV` | Tokens de prueba locales (solo desarrollo) |
+| `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | Importación de vacantes desde Adzuna (opcional) |
+| `JOOBLE_API_KEY` | Importación de vacantes desde Jooble (opcional) |
+
+## Estructura del proyecto
+
+```
+app/
+  core/            configuración, base de datos, seguridad (JWT), cuenta actual y roles,
+                   auditoría, almacenamiento de archivos y utilidades de texto
+  modulos/
+    salud/         estado de la API
+    identidad/     registro y cuenta
+    perfil/        perfil, estudios, experiencia, habilidades, CV y extracción
+    catalogo/      catálogo de habilidades
+    vacantes/      vacantes, publicación por empresas e importadores (Adzuna, Jooble)
+    matching/      cálculo de coincidencia y brechas
+migrations/        Alembic: versions/ (Python) y sql/ (el SQL de cada migración)
+db/init/           extensiones que se crean al iniciar Postgres en Docker
+```
+
+En la base, cada módulo tiene su propio esquema: `identidad`, `perfil`, `catalogo`, `vacantes`, `matching`, `ia`, `auditoria`, `aprendizaje`, `cv`, `reputacion` y `autoconocimiento`.
+
+## Endpoints
+
+Todas las rutas, salvo `/salud` y `/auth/dev/token`, piden el encabezado `Authorization: Bearer <token>`. La columna **Quién** indica qué cuenta puede usarla:
+
+- **token:** cualquier token válido, aunque la cuenta no esté registrada.
+- **registrado:** cualquier cuenta registrada y activa.
+- **estudiante**, **empresa** o **admin:** solo ese rol.
+
+El detalle de cada campo está en `/docs`.
+
+### Sistema e identidad
+
+| Método | Ruta | Quién | Qué hace |
 | --- | --- | --- | --- |
-| 1 | `chore(repo)🎉` | Estructura inicial: README, `.gitignore`, `.gitattributes` y `.env.example` | Revisar que el repositorio tenga estos archivos |
-| 2 | `feat(db)🐘` | Postgres 18 con pgvector en Docker; activa `citext` y `vector` al crear la base | `docker compose up -d db` y consultar `pg_extension` |
-| 3 | `feat(api)🚀` | API base en FastAPI con `GET /salud`, configuración por `.env`, conexión con SQLAlchemy y Dockerfile | Abrir `/salud` y `/docs` |
-| 4 | `feat(db)🗃️` | Alembic configurado y migración 0001 con el esquema inicial (20 tablas en 7 esquemas, enums, índices y triggers) | `alembic upgrade head` y contar tablas |
-| 5 | `feat(db)🏢` | Migración 0002: nombre, proveedor de registro y último acceso en usuarios; estado de empresas; `empresa_miembros`; vacantes pausables con descripción y autor | `alembic upgrade head` y revisar columnas |
-| 6 | `feat(db)🏅` | Migración 0003: esquema `aprendizaje` (cursos externos e insignias con código de verificación) y esquema `cv` (CV adaptados) | `alembic upgrade head` y revisar los esquemas nuevos |
-| 7 | `feat(db)⭐` | Migración 0004: esquema `reputacion` con reseñas por categoría (1 a 5), una por usuario y empresa, y reportes con flujo de moderación | `alembic upgrade head` |
-| 8 | `feat(db)🧠` | Migración 0005: esquema `autoconocimiento` con evaluaciones Big Five (5 rasgos de 0 a 100), privadas por defecto | `alembic upgrade head` y `alembic current` = `0005` |
-| 9 | `feat(auth)🔐` | Validación de JWT de Neon Auth (JWKS, EdDSA/ES256/RS256), tokens de prueba en modo desarrollo y `GET /yo` | Pedir token en `/auth/dev/token` y llamar `/yo` desde `/docs` |
-| 10 | `feat(auth)📝` | `POST /registro`: alta como estudiante o empresa con aviso de privacidad aceptado (versión guardada), perfil o empresa inicial y evento de auditoría | Registrarse desde `/docs` con un token de prueba y ver `registrado: true` en `/yo` |
-| 11 | `feat(auth)🛡️` | Dependencias `obtener_cuenta` (exige registro, bloquea cuentas suspendidas, actualiza último acceso) y `requerir_rol`; `GET /cuenta` | Llamar `/cuenta` antes y después de registrarse; suspender la cuenta con SQL y ver el 403 |
-| 12 | `fix(auth)🐛` | `POST /registro` rechaza con 422 un registro que mande el bloque `estudiante` y el bloque `empresa` juntos | Enviar el ejemplo completo de `/docs` y ver el 422 |
-| 13 | `feat(perfil)👤` | `GET /perfil`, `PATCH /perfil` (resumen y datos académicos) y `PUT /perfil/visibilidad` (casillas de lo que ven las empresas), con auditoría | Con un estudiante registrado: leer, editar y cambiar casillas desde `/docs` |
-| 14 | `feat(perfil)🎓` | Alta, edición (reemplazo completo) y borrado de estudios y experiencias del perfil; valida fechas y solo deja tocar lo propio | `POST/PUT/DELETE /perfil/estudios` y `/perfil/experiencias` desde `/docs` y revisar `GET /perfil` |
-| 15 | `feat(catalogo)📚` | Migración 0006 con 62 habilidades base (técnicas, herramientas, blandas e idiomas) y 65 alias; `GET /habilidades?q=` busca sin importar acentos ni mayúsculas | `docker compose exec api alembic upgrade head` y buscar `js`, `english` o `scrum` en `/docs` |
-| 16 | `feat(perfil)🧩` | `PUT/DELETE /perfil/habilidades/{id}`: habilidades del catálogo en el perfil; idiomas con nivel MCER obligatorio (1=A1 … 6=C2) y demás con nivel opcional (1=básico … 5=experto) | Buscar el id en `/habilidades` y asignarlo; ver `nivel_texto` en `GET /perfil` |
-| 17 | `feat(cv)📤` | `POST /perfil/cv` sube el CV en PDF (máx. 5 MB, se revisa la firma del archivo), historial con el actual marcado, descarga y borrado; se guarda en el volumen `talented-almacen` | `docker compose up -d` (crea el volumen) y subir un PDF desde `/docs` |
-| 18 | `feat(cv)🔍` | `POST /perfil/cv/procesar` lee el texto del PDF, ubica secciones y detecta habilidades e idiomas del catálogo (nivel MCER por A1–C2, palabras o TOEFL); queda como tarea en `ia.tareas` | `docker compose up -d --build` (instala pypdf), subir un CV y procesarlo |
-| 19 | `feat(cv)🗂️` | La extracción también arma estudios (institución, título, nivel, fechas) y experiencias (organización, puesto, tipo, descripción); no duplica lo capturado a mano y al reprocesar reemplaza solo lo extraído | Procesar el CV dos veces y revisar que no se dupliquen en `GET /perfil` |
-| 20 | `feat(vacantes)🏢` | Migración 0007 (fuentes Talented, Adzuna y Jooble; nombre normalizado de empresas). Las empresas publican, editan, pausan, reanudan y retiran sus vacantes con habilidades requeridas (`/empresa/vacantes`); vencen a los 60 días si no se indica fecha | `alembic upgrade head` y, con el token de la empresa, publicar una vacante desde `/docs` |
-| 21 | `feat(vacantes)🔎` | `GET /vacantes` con búsqueda de texto, ubicación (estado y ciudad sin importar acentos), modalidad, tipo (residencia, prácticas, primer empleo), carrera, habilidad y paginación; `GET /vacantes/{id}` con descripción, empresa, habilidades y enlace (marca si es de LinkedIn). Solo muestra vigentes de empresas activas | Con el token de Ana, listar y filtrar desde `/docs` |
-| 22 | `feat(vacantes)📥` | Importador de Adzuna (México): clasifica tipo y modalidad, descarta puestos senior o de jefatura, ubica estado y ciudad, detecta habilidades del catálogo, reutiliza empresas por nombre y marca vencidas a los 30 días. `POST /admin/importaciones/adzuna` (solo administrador) o `python -m app.modulos.vacantes.importadores adzuna` | Poner `ADZUNA_APP_ID` y `ADZUNA_APP_KEY` en `.env`, hacer administrador a una cuenta e importar |
-| 23 | `feat(vacantes)🌐` | Importador de Jooble con la misma clasificación; `POST /admin/importaciones/jooble` | Poner `JOOBLE_API_KEY` en `.env` e importar |
-| 24 | `feat(matching)🎯` | `GET /vacantes/{id}/coincidencia`: porcentaje (reglas-v1: 85 % habilidades ponderadas por peso, obligatoriedad y nivel + 15 % carrera), habilidades cumplidas y brechas (falta, nivel insuficiente, nivel sin confirmar) guardadas en `matching`; se recalcula solo si cambió el perfil o la vacante. `PATCH /coincidencias/brechas/{id}` marca una brecha como incorrecta | Con Ana, ver la coincidencia de una vacante, bajar el nivel de una habilidad y volver a consultarla |
-| 25 | `feat(matching)⭐` | Para estudiantes, `GET /vacantes` trae el % de `coincidencia` de cada vacante, permite `ordenar=coincidencia` y `minimo_coincidencia`; `GET /coincidencias/recomendadas` devuelve las vacantes con mayor coincidencia | Con Ana, listar ordenando por coincidencia y pedir recomendadas |
+| GET | `/salud` | público | Estado de la API, versión de Postgres y extensiones |
+| POST | `/auth/dev/token` | público (solo en modo desarrollo) | Emite un token de prueba |
+| GET | `/yo` | token | Datos del token y si la cuenta ya está registrada |
+| POST | `/registro` | token | Alta como estudiante o empresa; exige aceptar el aviso de privacidad |
+| GET | `/cuenta` | registrado | Cuenta actual; responde 403 si está suspendida o sin registro |
+
+### Perfil del estudiante
+
+| Método | Ruta | Quién | Qué hace |
+| --- | --- | --- | --- |
+| GET | `/perfil` | estudiante | Perfil completo: datos académicos, estudios, experiencia, habilidades, idiomas y casillas de visibilidad |
+| PATCH | `/perfil` | estudiante | Edita resumen y datos académicos; marca los datos como revisados |
+| PUT | `/perfil/visibilidad` | estudiante | Elige qué secciones pueden ver las empresas |
+| POST · PUT · DELETE | `/perfil/estudios[/{id}]` | estudiante | Agrega, reemplaza o borra un estudio |
+| POST · PUT · DELETE | `/perfil/experiencias[/{id}]` | estudiante | Agrega, reemplaza o borra una experiencia |
+| PUT · DELETE | `/perfil/habilidades/{habilidad_id}` | estudiante | Asigna o quita una habilidad; los idiomas llevan nivel MCER (1=A1 … 6=C2) |
+
+### CV
+
+| Método | Ruta | Quién | Qué hace |
+| --- | --- | --- | --- |
+| POST | `/perfil/cv` | estudiante | Sube el CV en PDF (máximo 5 MB); queda como el actual |
+| GET | `/perfil/cv` | estudiante | Historial de CV subidos |
+| GET | `/perfil/cv/{id}/archivo` | estudiante | Descarga un CV |
+| DELETE | `/perfil/cv/{id}` | estudiante | Borra un CV y su archivo |
+| POST | `/perfil/cv/procesar` | estudiante | Lee el CV actual y llena habilidades, idiomas, estudios y experiencia para que el estudiante los revise |
+
+### Catálogo y vacantes
+
+| Método | Ruta | Quién | Qué hace |
+| --- | --- | --- | --- |
+| GET | `/habilidades?q=&categoria=` | registrado | Busca habilidades por nombre o alias (sin importar acentos) |
+| GET | `/vacantes` | registrado | Vacantes vigentes con filtros: texto, estado, ciudad, modalidad, tipo (residencia, prácticas o primer empleo), carrera y habilidad. Para estudiantes incluye el % de coincidencia y permite `ordenar=coincidencia` y `minimo_coincidencia` |
+| GET | `/vacantes/{id}` | registrado | Detalle con descripción, empresa, habilidades requeridas y enlace para aplicar (indica si es de LinkedIn) |
+
+### Vacantes de la empresa
+
+| Método | Ruta | Quién | Qué hace |
+| --- | --- | --- | --- |
+| GET | `/empresa/vacantes` | empresa | Vacantes de la empresa |
+| POST | `/empresa/vacantes` | empresa | Publica una vacante con sus habilidades requeridas; si no se indica fecha, vence en 60 días |
+| PUT | `/empresa/vacantes/{id}` | empresa | Edita una vacante |
+| PATCH | `/empresa/vacantes/{id}/estado` | empresa | Pausa, reanuda o retira una vacante |
+
+### Coincidencias
+
+| Método | Ruta | Quién | Qué hace |
+| --- | --- | --- | --- |
+| GET | `/vacantes/{id}/coincidencia` | estudiante | Porcentaje de coincidencia, habilidades cumplidas y brechas (falta, nivel insuficiente o nivel sin confirmar) |
+| PATCH | `/coincidencias/brechas/{id}` | estudiante | Marca una brecha como incorrecta |
+| GET | `/coincidencias/recomendadas` | estudiante | Vacantes con mayor coincidencia |
+
+**Cómo se calcula** (versión `reglas-v1`):
+- 85% del porcentaje sale de las habilidades: cada una pesa según su importancia (1–5) y vale 1.5 veces más si es obligatoria. Cuenta completa si el estudiante tiene el nivel pedido, proporcional si tiene menos, 70% si no tiene nivel registrado y 0 si no la tiene.
+- 15% sale de la carrera. Si la vacante no pide una carrera en particular, se da completo.
+- Solo se recalcula cuando cambian el perfil o la vacante.
+
+### Administración
+
+| Método | Ruta | Quién | Qué hace |
+| --- | --- | --- | --- |
+| POST | `/admin/importaciones/{adzuna\|jooble}` | admin | Importa vacantes de esa bolsa, descarta las que no son para estudiantes y marca como vencidas las que ya pasaron |
+
+La importación también se puede lanzar desde la consola, por ejemplo para un cron:
+
+```bash
+docker compose exec api python -m app.modulos.vacantes.importadores adzuna
+```
+
+## Integraciones externas
+
+| Servicio | Para qué | Estado |
+| --- | --- | --- |
+| **Neon** (Postgres) | Base de datos en la nube | Proyecto `TALENTED`; hoy tiene aplicada la migración 0001 |
+| **Neon Auth** | Inicio de sesión con Google y correo | Activo en la rama de desarrollo; la API valida el JWT |
+| **Adzuna API** (México) | Importar vacantes de prácticas y primer empleo | Listo; necesita `ADZUNA_APP_ID` y `ADZUNA_APP_KEY` (gratis en developer.adzuna.com) |
+| **Jooble API** (México) | Importar vacantes | Listo; necesita `JOOBLE_API_KEY` (gratis en jooble.org/api/about). Solo entrega un fragmento de la descripción y la llave tiene un límite de peticiones |
+| **Servicio de cursos con IA** (otro equipo) | Emitir insignias cuando el estudiante aprueba un curso | Pendiente: el bloque de insignias define el contrato |
+
+### LinkedIn
+
+**Talented no obtiene vacantes de LinkedIn de forma automática.** Los términos de uso de LinkedIn prohíben extraer información de su sitio con programas (scraping), y su API de empleos solo está disponible para socios aprobados. Lo que sí se hace:
+
+- Una vacante puede tener un enlace de LinkedIn para aplicar; la API lo marca con `es_linkedin: true`.
+- Las empresas publican sus vacantes directamente en Talented.
+- Las vacantes externas vienen de bolsas con API permitida (Adzuna y Jooble).
+
+## Seguridad y privacidad
+
+- **Autenticación:** la delega Neon Auth (OAuth con Google). La API no guarda contraseñas y valida cada token con llaves públicas.
+- **Control de acceso:** cada ruta revisa el rol (estudiante, empresa o administrador). Las cuentas suspendidas reciben 403, y cada quien solo puede ver y modificar sus propios datos.
+- **Aviso de privacidad:** para registrarse hay que aceptarlo, y se guarda la versión aceptada.
+- **Visibilidad del perfil:** el estudiante decide qué secciones ven las empresas. La fecha de nacimiento y el correo nunca se muestran.
+- **Archivos:** los PDF se validan por su contenido (no solo por la extensión) y se guardan con nombres generados, nunca con el nombre que trae el archivo.
+- **Auditoría:** las acciones importantes quedan en `auditoria.eventos_auditoria`. Esa tabla solo admite inserciones: un trigger impide editar o borrar registros.
+- **Secretos:** se leen del `.env`, que no se sube al repositorio.
 
 ## Limitaciones conocidas
 
-- **Cursos con IA:** la generación de cursos la desarrolla otro equipo. Este backend solo recibe las insignias que ese servicio emite.
-- **Vacantes externas:** no se extraen vacantes de LinkedIn (sus términos de uso lo prohíben). Se importarán solo de fuentes con API permitida y las empresas podrán publicar directamente.
-- **Reseñas:** en el MVP no se verifica que quien reseña haya tenido un proceso real con la empresa (RF-25); las reseñas se marcan como no verificadas.
-- **Big Five:** es una herramienta de orientación, no un diagnóstico ni una evaluación psicométrica validada (RF-34).
-- **Extracción del CV:** se hace con reglas (encabezados, fechas y catálogo), sin modelo de IA. Funciona con CVs de texto en formato común; un PDF escaneado (imagen) no se puede leer y CVs con diseños de varias columnas pueden salir desordenados. Por eso todo lo extraído queda marcado como `extraido_cv` para que el estudiante lo revise.
-- **Vacantes importadas:** Adzuna y Jooble se consultan bajo demanda (no hay tarea programada todavía). Jooble solo entrega un fragmento de la descripción y su llave gratuita tiene un límite de peticiones. El tipo (residencia, prácticas, primer empleo), la modalidad y las habilidades se deducen del texto, así que pueden fallar en anuncios poco claros.
-- **Coincidencias:** el porcentaje se calcula con reglas transparentes (habilidades, niveles y carrera), no con embeddings ni IA. Las vacantes importadas solo tienen las habilidades que se detectan en su texto, así que su porcentaje es menos preciso que el de las publicadas por empresas.
-- **Base de datos local:** el Docker de este repositorio es solo para pruebas; los datos reales viven en Neon.
+- **Extracción del CV:** funciona con reglas (encabezados, fechas y el catálogo), no con IA. Un PDF escaneado no se puede leer, y un CV a dos columnas puede salir desordenado. Por eso todo lo extraído queda marcado como `extraido_cv` para que el estudiante lo revise.
+- **Coincidencias:** se calculan con reglas transparentes, no con embeddings. Las vacantes importadas solo tienen las habilidades que se detectan en su texto, así que su porcentaje es menos preciso.
+- **Vacantes importadas:** se importan a mano o desde la consola (todavía no hay tarea programada). El tipo, la modalidad y las habilidades se deducen del texto y pueden fallar en anuncios poco claros.
+- **Postulaciones:** el estudiante aplica en el enlace de la vacante; Talented no guarda postulaciones.
+- **Archivos:** en local se guardan en un volumen de Docker (`talented-almacen`), no en un almacenamiento en la nube.
+- **Base local:** el Docker de este repositorio es solo para pruebas; los datos reales viven en Neon.
+
+## Próximos cambios
+
+| Bloque | Qué incluye |
+| --- | --- |
+| **Insignias** | Endpoint con llave de acceso para que el servicio de cursos registre cursos y emita insignias (resultado, fecha, habilidad). La insignia agrega la habilidad al perfil y sube la coincidencia. Incluye la lista de insignias y su verificación pública por código |
+| **CV adaptado** | Generar un CV a partir del perfil y las insignias, enfocado en una vacante, y exportarlo a PDF |
+| **Empresas y reseñas** | Listado y detalle de empresas; reseñas por categoría (1 a 5), una por usuario y empresa, y reporte de reseñas |
+| **Autoconocimiento** | Cuestionario Big Five (IPIP-50, de dominio público) con resultados privados por defecto y consentimiento del tutor para menores de edad |
+| **Administración** | Panel de métricas; revisión de vacantes (pausar, marcar vencida, eliminar, ver candidatos por coincidencia); usuarios y empresas (ver perfil, suspender); moderación de reseñas (pedir aclaración, mantener o eliminar); lista de cursos y bitácora de auditoría |
+| **Cierre** | Pruebas automáticas, revisión automática en GitHub, migraciones aplicadas en Neon y despliegue |
+| **Después del MVP** | Importación programada de vacantes; almacenamiento de archivos en la nube; extracción del CV y coincidencias con IA (embeddings con `pgvector`); verificación de reseñas |
+
+## Convención de commits
+
+[Conventional Commits](https://www.conventionalcommits.org/es/) con emoji, por ejemplo `feat(vacantes)🔎: se agregó el listado de vacantes con filtros y el detalle`.
+
+Cada commit, con lo que hace y cómo probarlo, está registrado en [docs/COMMITS.md](docs/COMMITS.md).
