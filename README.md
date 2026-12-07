@@ -67,7 +67,7 @@ docker exec -it talented-db psql -U talented -d talented -c "update identidad.us
 
 ```bash
 docker compose exec api alembic upgrade head   # aplica las pendientes
-docker compose exec api alembic current        # versión actual (hoy: 0007)
+docker compose exec api alembic current        # versión actual (hoy: 0008)
 docker compose exec api alembic downgrade -1   # revierte la última
 ```
 
@@ -80,6 +80,7 @@ docker compose exec api alembic downgrade -1   # revierte la última
 | 0005 | Evaluaciones Big Five |
 | 0006 | Catálogo base: 62 habilidades e idiomas y 65 alias |
 | 0007 | Fuentes de vacantes (Talented, Adzuna y Jooble) |
+| 0008 | Nivel que acredita cada curso del servicio externo |
 
 > En **Neon** la 0001 se aplicó antes de usar Alembic. Ahí primero se marca con `alembic stamp 0001` y después se corre `alembic upgrade head`.
 
@@ -95,6 +96,7 @@ Se definen en `.env`; la plantilla es `.env.example`. **El `.env` nunca se sube 
 | `AUTH_MODO_DEV`, `AUTH_SECRETO_DEV` | Tokens de prueba locales (solo desarrollo) |
 | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | Importación de vacantes desde Adzuna (opcional) |
 | `JOOBLE_API_KEY` | Importación de vacantes desde Jooble (opcional) |
+| `SERVICIO_CURSOS_API_KEY` | Llave con la que el servicio de cursos llama a `/integraciones` |
 
 ## Estructura del proyecto
 
@@ -109,6 +111,7 @@ app/
     catalogo/      catálogo de habilidades
     vacantes/      vacantes, publicación por empresas e importadores (Adzuna, Jooble)
     matching/      cálculo de coincidencia y brechas
+    aprendizaje/   cursos del servicio externo, insignias e integración (llave de servicio)
 migrations/        Alembic: versions/ (Python) y sql/ (el SQL de cada migración)
 db/init/           extensiones que se crean al iniciar Postgres en Docker
 ```
@@ -186,6 +189,15 @@ El detalle de cada campo está en `/docs`.
 - 15% sale de la carrera. Si la vacante no pide una carrera en particular, se da completo.
 - Solo se recalcula cuando cambian el perfil o la vacante.
 
+### Integración con el servicio de cursos
+
+Estas rutas no usan token de usuario: piden el encabezado `X-API-Key`. El formato completo está en [docs/INTEGRACION_CURSOS.md](docs/INTEGRACION_CURSOS.md).
+
+| Método | Ruta | Quién | Qué hace |
+| --- | --- | --- | --- |
+| PUT | `/integraciones/cursos/{id_externo}` | servicio de cursos | Registra o actualiza un curso: habilidad, nivel que acredita y calificación mínima |
+| POST | `/integraciones/insignias` | servicio de cursos | Emite la insignia de un curso aprobado; agrega la habilidad al perfil y sube el nivel sin bajar el que ya tenía |
+
 ### Administración
 
 | Método | Ruta | Quién | Qué hace |
@@ -206,7 +218,7 @@ docker compose exec api python -m app.modulos.vacantes.importadores adzuna
 | **Neon Auth** | Inicio de sesión con Google y correo | Activo en la rama de desarrollo; la API valida el JWT |
 | **Adzuna API** (México) | Importar vacantes de prácticas y primer empleo | Listo; necesita `ADZUNA_APP_ID` y `ADZUNA_APP_KEY` (gratis en developer.adzuna.com) |
 | **Jooble API** (México) | Importar vacantes | Listo; necesita `JOOBLE_API_KEY` (gratis en jooble.org/api/about). Solo entrega un fragmento de la descripción y la llave tiene un límite de peticiones |
-| **Servicio de cursos con IA** (otro equipo) | Emitir insignias cuando el estudiante aprueba un curso | Pendiente: el bloque de insignias define el contrato |
+| **Servicio de cursos con IA** (otro equipo) | Registrar cursos y emitir insignias cuando el estudiante aprueba | Listo del lado de Talented; contrato en [docs/INTEGRACION_CURSOS.md](docs/INTEGRACION_CURSOS.md) y llave `SERVICIO_CURSOS_API_KEY` |
 
 ### LinkedIn
 

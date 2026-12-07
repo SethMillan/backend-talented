@@ -32,6 +32,9 @@ class Configuracion(BaseSettings):
     importacion_terminos: str = "practicante,becario,residencia profesional,trainee,junior"
     importacion_dias_vigencia: int = 30
 
+    # Llave que usa el servicio externo de cursos con IA para llamar a /integraciones (encabezado X-API-Key)
+    servicio_cursos_api_key: str | None = None
+
     # Modo desarrollo: permite emitir tokens de prueba firmados localmente (NUNCA en producción)
     auth_modo_dev: bool = False
     auth_secreto_dev: str = "solo-para-desarrollo-local-cambia-esta-cadena-larga"
