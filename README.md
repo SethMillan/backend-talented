@@ -87,6 +87,7 @@ Convención: [Conventional Commits](https://www.conventionalcommits.org/es/) con
 | 22 | `feat(vacantes)📥` | Importador de Adzuna (México): clasifica tipo y modalidad, descarta puestos senior o de jefatura, ubica estado y ciudad, detecta habilidades del catálogo, reutiliza empresas por nombre y marca vencidas a los 30 días. `POST /admin/importaciones/adzuna` (solo administrador) o `python -m app.modulos.vacantes.importadores adzuna` | Poner `ADZUNA_APP_ID` y `ADZUNA_APP_KEY` en `.env`, hacer administrador a una cuenta e importar |
 | 23 | `feat(vacantes)🌐` | Importador de Jooble con la misma clasificación; `POST /admin/importaciones/jooble` | Poner `JOOBLE_API_KEY` en `.env` e importar |
 | 24 | `feat(matching)🎯` | `GET /vacantes/{id}/coincidencia`: porcentaje (reglas-v1: 85 % habilidades ponderadas por peso, obligatoriedad y nivel + 15 % carrera), habilidades cumplidas y brechas (falta, nivel insuficiente, nivel sin confirmar) guardadas en `matching`; se recalcula solo si cambió el perfil o la vacante. `PATCH /coincidencias/brechas/{id}` marca una brecha como incorrecta | Con Ana, ver la coincidencia de una vacante, bajar el nivel de una habilidad y volver a consultarla |
+| 25 | `feat(matching)⭐` | Para estudiantes, `GET /vacantes` trae el % de `coincidencia` de cada vacante, permite `ordenar=coincidencia` y `minimo_coincidencia`; `GET /coincidencias/recomendadas` devuelve las vacantes con mayor coincidencia | Con Ana, listar ordenando por coincidencia y pedir recomendadas |
 
 ## Limitaciones conocidas
 

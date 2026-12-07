@@ -1,6 +1,8 @@
 """Rutas de consulta de vacantes (estudiantes y cualquier cuenta registrada)."""
 from uuid import UUID
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
@@ -22,15 +24,18 @@ def listar_vacantes(
     carrera: str | None = Query(default=None, max_length=100, description="Incluye las vacantes abiertas a cualquier carrera"),
     habilidad_id: UUID | None = None,
     empresa_id: UUID | None = None,
+    ordenar: Literal["recientes", "coincidencia"] = Query(default="recientes", description="'coincidencia' solo para estudiantes"),
+    minimo_coincidencia: float | None = Query(default=None, ge=0, le=100, description="Solo estudiantes: % mínimo"),
     pagina: int = Query(default=1, ge=1),
     por_pagina: int = Query(default=20, ge=1, le=50),
-    _: Cuenta = Depends(obtener_cuenta),
+    cuenta: Cuenta = Depends(obtener_cuenta),
     sesion: Session = Depends(obtener_sesion),
 ):
-    """Vacantes vigentes con filtros; las más recientes primero (o las más relevantes si hay búsqueda)."""
+    """Vacantes vigentes con filtros. Para estudiantes, cada vacante trae su % de `coincidencia` con su perfil."""
     return consulta.listar(
         sesion, q=q, estado_mx=estado_mx, ciudad=ciudad, modalidad=modalidad, tipo=tipo, carrera=carrera,
         habilidad_id=habilidad_id, empresa_id=empresa_id, pagina=pagina, por_pagina=por_pagina,
+        estudiante_id=cuenta.id if cuenta.rol == "estudiante" else None, ordenar=ordenar, minimo_coincidencia=minimo_coincidencia,
     )
 
 

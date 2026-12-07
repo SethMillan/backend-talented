@@ -11,6 +11,8 @@ from app.modulos.vacantes.comun import COLUMNAS_VACANTE, FROM_VACANTE, habilidad
 VISIBLE = """v.estado = 'vigente' and (v.vence_en is null or v.vence_en > now())
     and (e.id is null or e.estado = 'activa')"""
 
+MAX_ORDEN_COINCIDENCIA = 500
+
 # Comparación sin acentos ni mayúsculas en SQL (misma idea que app/core/texto.normalizar)
 SIN_ACENTOS = "lower(translate({col}, 'ÁÉÍÓÚÜÑáéíóúüñ', 'AEIOUUNaeiouun'))"
 
@@ -28,7 +30,11 @@ def listar(
     empresa_id: UUID | None,
     pagina: int,
     por_pagina: int,
+    estudiante_id: UUID | None = None,
+    ordenar: str = "recientes",
+    minimo_coincidencia: float | None = None,
 ) -> dict:
+    """Si `estudiante_id` viene, cada vacante trae su `coincidencia` (%) con ese perfil."""
     condiciones = [VISIBLE]
     params: dict = {}
     if q:
@@ -61,19 +67,32 @@ def listar(
     where = " and ".join(condiciones)
     total = sesion.execute(text(f"select count(*) from {FROM_VACANTE} where {where}"), params).scalar_one()
     orden = "ts_rank(v.busqueda, websearch_to_tsquery('spanish', :q)) desc, " if q else ""
+    # Con un mínimo de coincidencia también se calcula todo, para que el total y las páginas sean correctos
+    por_coincidencia = estudiante_id is not None and (ordenar == "coincidencia" or bool(minimo_coincidencia))
     filas = sesion.execute(
         text(
             f"""select {COLUMNAS_VACANTE} from {FROM_VACANTE} where {where}
                 order by {orden}v.publicada_en desc limit :lim offset :off"""
         ),
-        {**params, "lim": por_pagina, "off": (pagina - 1) * por_pagina},
+        # Para ordenar por coincidencia se calculan hasta MAX_ORDEN_COINCIDENCIA vacantes y se pagina en memoria
+        {**params, "lim": MAX_ORDEN_COINCIDENCIA if por_coincidencia else por_pagina,
+         "off": 0 if por_coincidencia else (pagina - 1) * por_pagina},
     ).mappings().all()
-    return {
-        "total": total,
-        "pagina": pagina,
-        "por_pagina": por_pagina,
-        "vacantes": [{k: v for k, v in f.items() if k != "descripcion"} | {"es_linkedin": "linkedin.com" in (f["enlace_aplicar"] or "")} for f in filas],
-    }
+    vacantes = [{k: v for k, v in f.items() if k != "descripcion"} | {"es_linkedin": "linkedin.com" in (f["enlace_aplicar"] or "")} for f in filas]
+
+    if estudiante_id is not None and vacantes:
+        from app.modulos.matching.servicio import calcular_y_guardar  # import local: matching depende de vacantes
+
+        porcentajes = calcular_y_guardar(sesion, estudiante_id, [v["id"] for v in vacantes])
+        for v in vacantes:
+            v["coincidencia"] = porcentajes[str(v["id"])]["porcentaje"]
+        if minimo_coincidencia:
+            vacantes = [v for v in vacantes if v["coincidencia"] >= minimo_coincidencia]
+            total = len(vacantes)
+        if por_coincidencia:
+            vacantes.sort(key=lambda v: v["coincidencia"], reverse=True)
+            vacantes = vacantes[(pagina - 1) * por_pagina: pagina * por_pagina]
+    return {"total": total, "pagina": pagina, "por_pagina": por_pagina, "vacantes": vacantes}
 
 
 def detalle(sesion: Session, vacante_id: UUID) -> dict:
