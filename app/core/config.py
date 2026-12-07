@@ -24,6 +24,13 @@ class Configuracion(BaseSettings):
     almacen_dir: str = "/srv/almacen"
     cv_tamano_maximo: int = 5 * 1024 * 1024  # 5 MB, igual que el CHECK de perfil.cv_archivos
 
+    # Importación de vacantes de bolsas de trabajo con API (llaves gratuitas)
+    adzuna_app_id: str | None = None
+    adzuna_app_key: str | None = None
+    jooble_api_key: str | None = None
+    importacion_terminos: str = "practicante,becario,residencia profesional,trainee,junior"
+    importacion_dias_vigencia: int = 30
+
     # Modo desarrollo: permite emitir tokens de prueba firmados localmente (NUNCA en producción)
     auth_modo_dev: bool = False
     auth_secreto_dev: str = "solo-para-desarrollo-local-cambia-esta-cadena-larga"

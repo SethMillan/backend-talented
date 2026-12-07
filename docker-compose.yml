@@ -28,6 +28,8 @@ services:
       AUTH_JWKS_URL: ${AUTH_JWKS_URL:-}
       AUTH_MODO_DEV: ${AUTH_MODO_DEV:-true}
       AUTH_SECRETO_DEV: ${AUTH_SECRETO_DEV:-solo-para-desarrollo-local-cambia-esta-cadena-larga}
+      ADZUNA_APP_ID: ${ADZUNA_APP_ID:-}
+      ADZUNA_APP_KEY: ${ADZUNA_APP_KEY:-}
     ports:
       - "${API_PORT:-8000}:8000"
     volumes:
