@@ -48,3 +48,10 @@ def borrar_cv(cv_id: UUID, cuenta: Cuenta = Depends(solo_estudiante), sesion: Se
     if clave:
         almacen.borrar(clave)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/{cv_id}/pdf", response_class=Response, responses={200: {"content": {"application/pdf": {}}}})
+def descargar_pdf(cv_id: UUID, cuenta: Cuenta = Depends(solo_estudiante), sesion: Session = Depends(obtener_sesion)):
+    """PDF del CV. Mientras sea borrador lleva la marca 'BORRADOR'."""
+    contenido, nombre = servicio.pdf(sesion, cuenta, cv_id)
+    return Response(contenido, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{nombre}"'})

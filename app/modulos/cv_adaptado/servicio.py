@@ -6,9 +6,11 @@ from fastapi import HTTPException, status
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.core import almacen
 from app.core.auditoria import registrar_evento
 from app.core.cuenta import Cuenta
 from app.modulos.cv_adaptado import generador
+from app.modulos.cv_adaptado.pdf import generar_pdf
 from app.modulos.cv_adaptado.esquemas import ContenidoCV
 from app.modulos.perfil.servicio import obtener_perfil_id
 
@@ -94,3 +96,21 @@ def borrar(sesion: Session, cuenta: Cuenta, cv_id: UUID) -> str | None:
     registrar_evento(sesion, actor_id=cuenta.id, actor_rol=cuenta.rol, accion="borrar_cv_adaptado", entidad="cv_generado", entidad_id=cv_id)
     sesion.commit()
     return actual["storage_key"]
+
+
+def pdf(sesion: Session, cuenta: Cuenta, cv_id: UUID) -> tuple[bytes, str]:
+    """PDF del CV. Los borradores se generan al vuelo con marca de agua; los aprobados se guardan una vez y se reutilizan."""
+    cv = _propio(sesion, cuenta, cv_id)
+    nombre = f"CV-{(cv['contenido'].get('datos') or {}).get('nombre') or 'Talented'}-v{cv['version']}.pdf".replace(" ", "_")
+    if cv["estado"] == "aprobado" and cv["storage_key"]:
+        try:
+            return almacen.ruta(cv["storage_key"]).read_bytes(), nombre
+        except FileNotFoundError:
+            pass  # si el archivo se perdió, se vuelve a generar
+    contenido = generar_pdf(cv["contenido"], borrador=cv["estado"] != "aprobado")
+    if cv["estado"] == "aprobado":
+        clave = f"cv-adaptado/{cv_id}.pdf"
+        almacen.guardar(clave, contenido)
+        sesion.execute(text("update cv.cv_generados set storage_key = :k where id = :id"), {"k": clave, "id": cv_id})
+        sesion.commit()
+    return contenido, nombre

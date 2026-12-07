@@ -32,6 +32,9 @@ class Configuracion(BaseSettings):
     importacion_terminos: str = "practicante,becario,residencia profesional,trainee,junior"
     importacion_dias_vigencia: int = 30
 
+    # URL pública de la API (se usa en enlaces que salen de la plataforma, p. ej. verificar una insignia desde un CV)
+    url_publica_api: str = "http://localhost:8000"
+
     # Llave que usa el servicio externo de cursos con IA para llamar a /integraciones (encabezado X-API-Key)
     servicio_cursos_api_key: str | None = None
 

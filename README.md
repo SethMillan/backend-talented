@@ -25,7 +25,7 @@ API de **Talented**, la plataforma que conecta a estudiantes y recién egresados
 | Base de datos | PostgreSQL 18 con `pgvector` y `citext`: **Neon** en la nube y **Docker** para pruebas locales |
 | Acceso a datos y migraciones | SQLAlchemy 2 (psycopg 3) · Alembic con migraciones en SQL |
 | Autenticación | **Neon Auth** (Better Auth) con Google y correo; la API solo valida el JWT con las llaves públicas (JWKS) |
-| Lectura de PDF | pypdf |
+| PDF | pypdf (leer el CV) · reportlab (generar el CV adaptado) |
 | Llamadas a APIs externas | httpx |
 | Contenedores | Docker Compose (servicios `db` y `api`) |
 
@@ -98,6 +98,7 @@ Se definen en `.env`; la plantilla es `.env.example`. **El `.env` nunca se sube 
 | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | Importación de vacantes desde Adzuna (opcional) |
 | `JOOBLE_API_KEY` | Importación de vacantes desde Jooble (opcional) |
 | `SERVICIO_CURSOS_API_KEY` | Llave con la que el servicio de cursos llama a `/integraciones` |
+| `URL_PUBLICA_API` | Dirección pública de la API, para los enlaces de verificación de insignias que salen en el PDF (por defecto `http://localhost:8000`) |
 
 ## Estructura del proyecto
 
@@ -224,6 +225,7 @@ Estas rutas no usan token de usuario: piden el encabezado `X-API-Key`. El format
 | PUT | `/cv-adaptados/{id}` | estudiante | Edita un borrador (resumen, quitar o reordenar entradas) |
 | POST | `/cv-adaptados/{id}/aprobar` | estudiante | Aprueba el CV; ya no se puede editar |
 | DELETE | `/cv-adaptados/{id}` | estudiante | Borra el CV y su PDF |
+| GET | `/cv-adaptados/{id}/pdf` | estudiante | Descarga el PDF; si es borrador lleva la marca "BORRADOR", y si está aprobado se genera una vez y se reutiliza |
 
 El CV solo usa datos que el estudiante ya tiene en su perfil: **adaptar significa ordenar y resaltar, nunca inventar**. Las habilidades que pide la vacante van primero y en negritas, las acreditadas con insignia se marcan y las experiencias que mencionan esas habilidades suben.
 
