@@ -82,6 +82,7 @@ Convención: [Conventional Commits](https://www.conventionalcommits.org/es/) con
 | 17 | `feat(cv)📤` | `POST /perfil/cv` sube el CV en PDF (máx. 5 MB, se revisa la firma del archivo), historial con el actual marcado, descarga y borrado; se guarda en el volumen `talented-almacen` | `docker compose up -d` (crea el volumen) y subir un PDF desde `/docs` |
 | 18 | `feat(cv)🔍` | `POST /perfil/cv/procesar` lee el texto del PDF, ubica secciones y detecta habilidades e idiomas del catálogo (nivel MCER por A1–C2, palabras o TOEFL); queda como tarea en `ia.tareas` | `docker compose up -d --build` (instala pypdf), subir un CV y procesarlo |
 | 19 | `feat(cv)🗂️` | La extracción también arma estudios (institución, título, nivel, fechas) y experiencias (organización, puesto, tipo, descripción); no duplica lo capturado a mano y al reprocesar reemplaza solo lo extraído | Procesar el CV dos veces y revisar que no se dupliquen en `GET /perfil` |
+| 20 | `feat(vacantes)🏢` | Migración 0007 (fuentes Talented, Adzuna y Jooble; nombre normalizado de empresas). Las empresas publican, editan, pausan, reanudan y retiran sus vacantes con habilidades requeridas (`/empresa/vacantes`); vencen a los 60 días si no se indica fecha | `alembic upgrade head` y, con el token de la empresa, publicar una vacante desde `/docs` |
 
 ## Limitaciones conocidas
 

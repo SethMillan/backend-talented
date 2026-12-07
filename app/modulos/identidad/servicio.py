@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.auditoria import registrar_evento
 from app.core.config import obtener_configuracion
 from app.core.seguridad import Identidad
+from app.core.texto import normalizar
 from app.modulos.identidad.esquemas import SolicitudRegistro
 
 
@@ -58,10 +59,10 @@ def registrar_cuenta(sesion: Session, identidad: Identidad, datos: SolicitudRegi
         emp = datos.empresa
         empresa_id = sesion.execute(
             text(
-                """insert into vacantes.empresas (nombre, sitio_web, ubicacion, descripcion)
-                   values (:n, :w, :ub, :d) returning id"""
+                """insert into vacantes.empresas (nombre, nombre_normalizado, sitio_web, ubicacion, descripcion)
+                   values (:n, :nn, :w, :ub, :d) returning id"""
             ),
-            {"n": emp.nombre, "w": str(emp.sitio_web) if emp.sitio_web else None, "ub": emp.ubicacion, "d": emp.descripcion},
+            {"n": emp.nombre, "nn": normalizar(emp.nombre), "w": str(emp.sitio_web) if emp.sitio_web else None, "ub": emp.ubicacion, "d": emp.descripcion},
         ).scalar_one()
         sesion.execute(
             text("insert into vacantes.empresa_miembros (empresa_id, usuario_id, cargo) values (:e, :u, :c)"),

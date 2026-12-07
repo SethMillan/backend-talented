@@ -6,6 +6,7 @@ from app.modulos.catalogo.router import router as router_catalogo
 from app.modulos.identidad.router import router as router_identidad
 from app.modulos.perfil.router import router as router_perfil
 from app.modulos.salud.router import router as router_salud
+from app.modulos.vacantes.router_empresa import router as router_empresa_vacantes
 
 configuracion = obtener_configuracion()
 
@@ -19,3 +20,4 @@ app.include_router(router_salud)
 app.include_router(router_identidad)
 app.include_router(router_perfil)
 app.include_router(router_catalogo)
+app.include_router(router_empresa_vacantes)
