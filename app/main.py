@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from app.core.config import obtener_configuracion
 from app.modulos.catalogo.router import router as router_catalogo
 from app.modulos.identidad.router import router as router_identidad
+from app.modulos.matching.router import router as router_coincidencias
 from app.modulos.perfil.router import router as router_perfil
 from app.modulos.salud.router import router as router_salud
 from app.modulos.vacantes.router import router as router_vacantes
@@ -25,3 +26,4 @@ app.include_router(router_catalogo)
 app.include_router(router_empresa_vacantes)
 app.include_router(router_vacantes)
 app.include_router(router_importaciones)
+app.include_router(router_coincidencias)
