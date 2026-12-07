@@ -81,6 +81,7 @@ Convención: [Conventional Commits](https://www.conventionalcommits.org/es/) con
 | 16 | `feat(perfil)🧩` | `PUT/DELETE /perfil/habilidades/{id}`: habilidades del catálogo en el perfil; idiomas con nivel MCER obligatorio (1=A1 … 6=C2) y demás con nivel opcional (1=básico … 5=experto) | Buscar el id en `/habilidades` y asignarlo; ver `nivel_texto` en `GET /perfil` |
 | 17 | `feat(cv)📤` | `POST /perfil/cv` sube el CV en PDF (máx. 5 MB, se revisa la firma del archivo), historial con el actual marcado, descarga y borrado; se guarda en el volumen `talented-almacen` | `docker compose up -d` (crea el volumen) y subir un PDF desde `/docs` |
 | 18 | `feat(cv)🔍` | `POST /perfil/cv/procesar` lee el texto del PDF, ubica secciones y detecta habilidades e idiomas del catálogo (nivel MCER por A1–C2, palabras o TOEFL); queda como tarea en `ia.tareas` | `docker compose up -d --build` (instala pypdf), subir un CV y procesarlo |
+| 19 | `feat(cv)🗂️` | La extracción también arma estudios (institución, título, nivel, fechas) y experiencias (organización, puesto, tipo, descripción); no duplica lo capturado a mano y al reprocesar reemplaza solo lo extraído | Procesar el CV dos veces y revisar que no se dupliquen en `GET /perfil` |
 
 ## Limitaciones conocidas
 
@@ -88,4 +89,5 @@ Convención: [Conventional Commits](https://www.conventionalcommits.org/es/) con
 - **Vacantes externas:** no se extraen vacantes de LinkedIn (sus términos de uso lo prohíben). Se importarán solo de fuentes con API permitida y las empresas podrán publicar directamente.
 - **Reseñas:** en el MVP no se verifica que quien reseña haya tenido un proceso real con la empresa (RF-25); las reseñas se marcan como no verificadas.
 - **Big Five:** es una herramienta de orientación, no un diagnóstico ni una evaluación psicométrica validada (RF-34).
+- **Extracción del CV:** se hace con reglas (encabezados, fechas y catálogo), sin modelo de IA. Funciona con CVs de texto en formato común; un PDF escaneado (imagen) no se puede leer y CVs con diseños de varias columnas pueden salir desordenados. Por eso todo lo extraído queda marcado como `extraido_cv` para que el estudiante lo revise.
 - **Base de datos local:** el Docker de este repositorio es solo para pruebas; los datos reales viven en Neon.

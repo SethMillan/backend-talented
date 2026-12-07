@@ -33,8 +33,12 @@ def procesar(sesion: Session, cuenta: Cuenta) -> dict:
             raise ValueError("No se pudo leer texto del PDF; puede ser una imagen escaneada")
         hallazgos = extraccion.detectar_habilidades(sesion, texto)
         extraccion.guardar_habilidades(sesion, pid, hallazgos)
+        estudios = extraccion.a_estudios(extraccion.agrupar(texto.secciones.get("estudios", [])))
+        experiencias = extraccion.a_experiencias(extraccion.agrupar(texto.secciones.get("experiencia", [])))
+        extraccion.guardar_estudios_y_experiencias(sesion, pid, estudios, experiencias)
         resumen = {"habilidades": sum(h.categoria != "idioma" for h in hallazgos),
-                   "idiomas": sum(h.categoria == "idioma" for h in hallazgos)}
+                   "idiomas": sum(h.categoria == "idioma" for h in hallazgos),
+                   "estudios": len(estudios), "experiencias": len(experiencias)}
 
         sesion.execute(text("update perfil.perfiles set datos_revisados = false, actualizado_en = now() where id = :p"), {"p": pid})
         sesion.execute(
