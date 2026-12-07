@@ -2,7 +2,7 @@
 
 API de **Talented**, la plataforma que conecta a estudiantes y recién egresados del TecNM con residencias profesionales, prácticas y primeros empleos. Les dice qué tanto encajan en cada vacante, qué les falta para calificar (la *brecha* o *gap*) y les ayuda a cerrarla.
 
-> **Estado:** MVP en desarrollo. Ya funcionan identidad, perfil y CV, vacantes, coincidencias e insignias. Lo que falta está en [Próximos cambios](#próximos-cambios).
+> **Estado:** MVP en desarrollo. Ya funcionan identidad, perfil y CV, vacantes, coincidencias, insignias y CV adaptado. Lo que falta está en [Próximos cambios](#próximos-cambios).
 
 ## Contenido
 
@@ -113,6 +113,7 @@ app/
     vacantes/      vacantes, publicación por empresas e importadores (Adzuna, Jooble)
     matching/      cálculo de coincidencia y brechas
     aprendizaje/   cursos del servicio externo, insignias e integración (llave de servicio)
+    cv_adaptado/   CV generado a partir del perfil, enfocado en una vacante, y su PDF
 migrations/        Alembic: versions/ (Python) y sql/ (el SQL de cada migración)
 db/init/           extensiones que se crean al iniciar Postgres en Docker
 ```
@@ -213,6 +214,19 @@ Estas rutas no usan token de usuario: piden el encabezado `X-API-Key`. El format
 | PUT | `/integraciones/cursos/{id_externo}` | servicio de cursos | Registra o actualiza un curso: habilidad, nivel que acredita, calificación mínima, video y lecciones |
 | POST | `/integraciones/insignias` | servicio de cursos | Emite la insignia de un curso aprobado; agrega la habilidad al perfil y sube el nivel sin bajar el que ya tenía |
 
+### CV adaptado
+
+| Método | Ruta | Quién | Qué hace |
+| --- | --- | --- | --- |
+| POST | `/cv-adaptados` | estudiante | Genera un borrador con el perfil y las insignias; con `vacante_id`, pone primero lo que pide la vacante |
+| GET | `/cv-adaptados` | estudiante | CV generados, con versión y estado (borrador o aprobado) |
+| GET | `/cv-adaptados/{id}` | estudiante | Contenido completo del CV |
+| PUT | `/cv-adaptados/{id}` | estudiante | Edita un borrador (resumen, quitar o reordenar entradas) |
+| POST | `/cv-adaptados/{id}/aprobar` | estudiante | Aprueba el CV; ya no se puede editar |
+| DELETE | `/cv-adaptados/{id}` | estudiante | Borra el CV y su PDF |
+
+El CV solo usa datos que el estudiante ya tiene en su perfil: **adaptar significa ordenar y resaltar, nunca inventar**. Las habilidades que pide la vacante van primero y en negritas, las acreditadas con insignia se marcan y las experiencias que mencionan esas habilidades suben.
+
 ### Administración
 
 | Método | Ruta | Quién | Qué hace |
@@ -266,7 +280,6 @@ docker compose exec api python -m app.modulos.vacantes.importadores adzuna
 
 | Bloque | Qué incluye |
 | --- | --- |
-| **CV adaptado** | Generar un CV a partir del perfil y las insignias, enfocado en una vacante, y exportarlo a PDF |
 | **Empresas y reseñas** | Listado y detalle de empresas; reseñas por categoría (1 a 5), una por usuario y empresa, y reporte de reseñas |
 | **Autoconocimiento** | Cuestionario Big Five (IPIP-50, de dominio público) con resultados privados por defecto y consentimiento del tutor para menores de edad |
 | **Administración** | Panel de métricas; revisión de vacantes (pausar, marcar vencida, eliminar, ver candidatos por coincidencia); usuarios y empresas (ver perfil, suspender); moderación de reseñas (pedir aclaración, mantener o eliminar); lista de cursos y bitácora de auditoría |
