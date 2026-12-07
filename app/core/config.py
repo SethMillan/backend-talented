@@ -19,6 +19,11 @@ class Configuracion(BaseSettings):
     # Versión vigente del aviso de privacidad (se guarda en cada consentimiento, RNF-10)
     aviso_privacidad_version: str = "2026-11"
 
+    # Carpeta donde se guardan los archivos subidos (CV). En Docker es un volumen.
+    # Más adelante se puede cambiar por un bucket (Neon Storage / S3) sin tocar los módulos.
+    almacen_dir: str = "/srv/almacen"
+    cv_tamano_maximo: int = 5 * 1024 * 1024  # 5 MB, igual que el CHECK de perfil.cv_archivos
+
     # Modo desarrollo: permite emitir tokens de prueba firmados localmente (NUNCA en producción)
     auth_modo_dev: bool = False
     auth_secreto_dev: str = "solo-para-desarrollo-local-cambia-esta-cadena-larga"

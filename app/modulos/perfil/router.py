@@ -1,12 +1,14 @@
 """Rutas del perfil del estudiante."""
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, File, Response, UploadFile, status
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.core.cuenta import Cuenta, requerir_rol
 from app.core.db import obtener_sesion
-from app.modulos.perfil import habilidades, secciones
+from app.core import almacen
+from app.modulos.perfil import cv, habilidades, secciones
 from app.modulos.perfil.esquemas import CambiosPerfil, Estudio, Experiencia, HabilidadPerfil, Visibilidad
 from app.modulos.perfil.servicio import actualizar_perfil, cambiar_visibilidad, leer_perfil
 
@@ -76,4 +78,32 @@ def asignar_habilidad(habilidad_id: UUID, datos: HabilidadPerfil, cuenta: Cuenta
 @router.delete("/habilidades/{habilidad_id}", status_code=status.HTTP_204_NO_CONTENT)
 def quitar_habilidad(habilidad_id: UUID, cuenta: Cuenta = Depends(solo_estudiante), sesion: Session = Depends(obtener_sesion)):
     habilidades.quitar(sesion, cuenta, habilidad_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# ----- CV en PDF -----
+@router.post("/cv", status_code=status.HTTP_201_CREATED)
+async def subir_cv(
+    archivo: UploadFile = File(description="CV en PDF, máximo 5 MB"),
+    cuenta: Cuenta = Depends(solo_estudiante),
+    sesion: Session = Depends(obtener_sesion),
+):
+    """Sube un CV; queda como el actual y los anteriores se conservan como historial."""
+    return await cv.subir(sesion, cuenta, archivo)
+
+
+@router.get("/cv")
+def listar_cv(cuenta: Cuenta = Depends(solo_estudiante), sesion: Session = Depends(obtener_sesion)):
+    return cv.listar(sesion, cuenta)
+
+
+@router.get("/cv/{cv_id}/archivo")
+def descargar_cv(cv_id: UUID, cuenta: Cuenta = Depends(solo_estudiante), sesion: Session = Depends(obtener_sesion)):
+    datos = cv.obtener(sesion, cuenta, cv_id)
+    return FileResponse(almacen.ruta(datos["storage_key"]), media_type="application/pdf", filename=datos["nombre_original"])
+
+
+@router.delete("/cv/{cv_id}", status_code=status.HTTP_204_NO_CONTENT)
+def borrar_cv(cv_id: UUID, cuenta: Cuenta = Depends(solo_estudiante), sesion: Session = Depends(obtener_sesion)):
+    cv.borrar(sesion, cuenta, cv_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

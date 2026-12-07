@@ -33,6 +33,7 @@ services:
     volumes:
       - ./app:/srv/app          # recarga en caliente al editar el código
       - ./migrations:/srv/migrations
+      - talented-almacen:/srv/almacen   # archivos subidos (CV)
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     depends_on:
       db:
@@ -40,3 +41,4 @@ services:
 
 volumes:
   talented-db-data:
+  talented-almacen:
