@@ -30,6 +30,7 @@ services:
       AUTH_SECRETO_DEV: ${AUTH_SECRETO_DEV:-solo-para-desarrollo-local-cambia-esta-cadena-larga}
       ADZUNA_APP_ID: ${ADZUNA_APP_ID:-}
       ADZUNA_APP_KEY: ${ADZUNA_APP_KEY:-}
+      JOOBLE_API_KEY: ${JOOBLE_API_KEY:-}
     ports:
       - "${API_PORT:-8000}:8000"
     volumes:

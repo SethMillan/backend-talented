@@ -7,10 +7,10 @@ from sqlalchemy.orm import Session
 
 from app.core.auditoria import registrar_evento
 from app.core.config import obtener_configuracion
-from app.modulos.vacantes.importadores import adzuna, comun
+from app.modulos.vacantes.importadores import adzuna, comun, jooble
 
-IMPORTADORES = {"adzuna": ("Adzuna", adzuna)}
-NombreFuente = Literal["adzuna"]
+IMPORTADORES = {"adzuna": ("Adzuna", adzuna), "jooble": ("Jooble", jooble)}
+NombreFuente = Literal["adzuna", "jooble"]
 
 
 def importar(sesion: Session, fuente: str, *, terminos: list[str] | None = None, paginas: int = 1,

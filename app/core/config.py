@@ -28,6 +28,7 @@ class Configuracion(BaseSettings):
     adzuna_app_id: str | None = None
     adzuna_app_key: str | None = None
     jooble_api_key: str | None = None
+    jooble_url: str = "https://mx.jooble.org/api"  # cada llave de Jooble es de un país
     importacion_terminos: str = "practicante,becario,residencia profesional,trainee,junior"
     importacion_dias_vigencia: int = 30
 

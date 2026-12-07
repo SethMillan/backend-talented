@@ -85,6 +85,7 @@ Convención: [Conventional Commits](https://www.conventionalcommits.org/es/) con
 | 20 | `feat(vacantes)🏢` | Migración 0007 (fuentes Talented, Adzuna y Jooble; nombre normalizado de empresas). Las empresas publican, editan, pausan, reanudan y retiran sus vacantes con habilidades requeridas (`/empresa/vacantes`); vencen a los 60 días si no se indica fecha | `alembic upgrade head` y, con el token de la empresa, publicar una vacante desde `/docs` |
 | 21 | `feat(vacantes)🔎` | `GET /vacantes` con búsqueda de texto, ubicación (estado y ciudad sin importar acentos), modalidad, tipo (residencia, prácticas, primer empleo), carrera, habilidad y paginación; `GET /vacantes/{id}` con descripción, empresa, habilidades y enlace (marca si es de LinkedIn). Solo muestra vigentes de empresas activas | Con el token de Ana, listar y filtrar desde `/docs` |
 | 22 | `feat(vacantes)📥` | Importador de Adzuna (México): clasifica tipo y modalidad, descarta puestos senior o de jefatura, ubica estado y ciudad, detecta habilidades del catálogo, reutiliza empresas por nombre y marca vencidas a los 30 días. `POST /admin/importaciones/adzuna` (solo administrador) o `python -m app.modulos.vacantes.importadores adzuna` | Poner `ADZUNA_APP_ID` y `ADZUNA_APP_KEY` en `.env`, hacer administrador a una cuenta e importar |
+| 23 | `feat(vacantes)🌐` | Importador de Jooble con la misma clasificación; `POST /admin/importaciones/jooble` | Poner `JOOBLE_API_KEY` en `.env` e importar |
 
 ## Limitaciones conocidas
 
@@ -93,4 +94,5 @@ Convención: [Conventional Commits](https://www.conventionalcommits.org/es/) con
 - **Reseñas:** en el MVP no se verifica que quien reseña haya tenido un proceso real con la empresa (RF-25); las reseñas se marcan como no verificadas.
 - **Big Five:** es una herramienta de orientación, no un diagnóstico ni una evaluación psicométrica validada (RF-34).
 - **Extracción del CV:** se hace con reglas (encabezados, fechas y catálogo), sin modelo de IA. Funciona con CVs de texto en formato común; un PDF escaneado (imagen) no se puede leer y CVs con diseños de varias columnas pueden salir desordenados. Por eso todo lo extraído queda marcado como `extraido_cv` para que el estudiante lo revise.
+- **Vacantes importadas:** Adzuna y Jooble se consultan bajo demanda (no hay tarea programada todavía). Jooble solo entrega un fragmento de la descripción y su llave gratuita tiene un límite de peticiones. El tipo (residencia, prácticas, primer empleo), la modalidad y las habilidades se deducen del texto, así que pueden fallar en anuncios poco claros.
 - **Base de datos local:** el Docker de este repositorio es solo para pruebas; los datos reales viven en Neon.
