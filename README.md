@@ -2,7 +2,7 @@
 
 API de **Talented**, la plataforma que conecta a estudiantes y recién egresados del TecNM con residencias profesionales, prácticas y primeros empleos. Les dice qué tanto encajan en cada vacante, qué les falta para calificar (la *brecha* o *gap*) y les ayuda a cerrarla.
 
-> **Estado:** MVP en desarrollo. Ya funcionan identidad, perfil y CV, vacantes y coincidencias. Lo que falta está en [Próximos cambios](#próximos-cambios).
+> **Estado:** MVP en desarrollo. Ya funcionan identidad, perfil y CV, vacantes, coincidencias e insignias. Lo que falta está en [Próximos cambios](#próximos-cambios).
 
 ## Contenido
 
@@ -120,7 +120,7 @@ En la base, cada módulo tiene su propio esquema: `identidad`, `perfil`, `catalo
 
 ## Endpoints
 
-Todas las rutas, salvo `/salud` y `/auth/dev/token`, piden el encabezado `Authorization: Bearer <token>`. La columna **Quién** indica qué cuenta puede usarla:
+Todas las rutas, salvo `/salud`, `/auth/dev/token`, `/insignias/verificar/{codigo}` y las de `/integraciones`, piden el encabezado `Authorization: Bearer <token>`. La columna **Quién** indica qué cuenta puede usarla:
 
 - **token:** cualquier token válido, aunque la cuenta no esté registrada.
 - **registrado:** cualquier cuenta registrada y activa.
@@ -142,7 +142,7 @@ El detalle de cada campo está en `/docs`.
 
 | Método | Ruta | Quién | Qué hace |
 | --- | --- | --- | --- |
-| GET | `/perfil` | estudiante | Perfil completo: datos académicos, estudios, experiencia, habilidades, idiomas y casillas de visibilidad |
+| GET | `/perfil` | estudiante | Perfil completo: datos académicos, estudios, experiencia, habilidades, idiomas, insignias y casillas de visibilidad |
 | PATCH | `/perfil` | estudiante | Edita resumen y datos académicos; marca los datos como revisados |
 | PUT | `/perfil/visibilidad` | estudiante | Elige qué secciones pueden ver las empresas |
 | POST · PUT · DELETE | `/perfil/estudios[/{id}]` | estudiante | Agrega, reemplaza o borra un estudio |
@@ -183,6 +183,17 @@ El detalle de cada campo está en `/docs`.
 | GET | `/vacantes/{id}/coincidencia` | estudiante | Porcentaje de coincidencia, habilidades cumplidas y brechas (falta, nivel insuficiente o nivel sin confirmar) |
 | PATCH | `/coincidencias/brechas/{id}` | estudiante | Marca una brecha como incorrecta |
 | GET | `/coincidencias/recomendadas` | estudiante | Vacantes con mayor coincidencia |
+
+Cada brecha incluye `cursos_sugeridos`: los cursos activos que acreditan esa habilidad.
+
+### Insignias y cursos
+
+| Método | Ruta | Quién | Qué hace |
+| --- | --- | --- | --- |
+| GET | `/insignias` | estudiante | Insignias del estudiante: habilidad, curso, resultado, fecha y código de verificación |
+| PATCH | `/insignias/{id}` | estudiante | Hace pública o privada una insignia |
+| GET | `/insignias/verificar/{codigo}` | público | Confirma una insignia pública (para que un tercero la valide) |
+| GET | `/cursos?habilidad_id=` | registrado | Cursos activos del servicio de cursos |
 
 **Cómo se calcula** (versión `reglas-v1`):
 - 85% del porcentaje sale de las habilidades: cada una pesa según su importancia (1–5) y vale 1.5 veces más si es obligatoria. Cuenta completa si el estudiante tiene el nivel pedido, proporcional si tiene menos, 70% si no tiene nivel registrado y 0 si no la tiene.
@@ -251,7 +262,6 @@ docker compose exec api python -m app.modulos.vacantes.importadores adzuna
 
 | Bloque | Qué incluye |
 | --- | --- |
-| **Insignias** | Endpoint con llave de acceso para que el servicio de cursos registre cursos y emita insignias (resultado, fecha, habilidad). La insignia agrega la habilidad al perfil y sube la coincidencia. Incluye la lista de insignias y su verificación pública por código |
 | **CV adaptado** | Generar un CV a partir del perfil y las insignias, enfocado en una vacante, y exportarlo a PDF |
 | **Empresas y reseñas** | Listado y detalle de empresas; reseñas por categoría (1 a 5), una por usuario y empresa, y reporte de reseñas |
 | **Autoconocimiento** | Cuestionario Big Five (IPIP-50, de dominio público) con resultados privados por defecto y consentimiento del tutor para menores de edad |

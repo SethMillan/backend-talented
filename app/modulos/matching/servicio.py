@@ -142,6 +142,12 @@ def detalle(sesion: Session, cuenta: Cuenta, vacante_id: UUID) -> dict:
             "estado": b["estado"], "marcado_incorrecto": b["marcado_incorrecto"],
         })
     lista.sort(key=lambda b: not b["obligatoria"])  # primero lo obligatorio
+    # Para cada brecha, los cursos que la cierran (así el estudiante sabe cómo calificar)
+    from app.modulos.aprendizaje.insignias import sugeridos_por_habilidad
+
+    sugeridos = sugeridos_por_habilidad(sesion, [b["habilidad_id"] for b in lista])
+    for b in lista:
+        b["cursos_sugeridos"] = sugeridos[b["habilidad_id"]]
     con_brecha = {b["habilidad_id"] for b in lista}
     return {
         "vacante_id": str(vacante_id),

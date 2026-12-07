@@ -2,6 +2,7 @@
 from fastapi import FastAPI
 
 from app.core.config import obtener_configuracion
+from app.modulos.aprendizaje.router import router as router_insignias
 from app.modulos.aprendizaje.router_integracion import router as router_integracion_cursos
 from app.modulos.catalogo.router import router as router_catalogo
 from app.modulos.identidad.router import router as router_identidad
@@ -29,3 +30,4 @@ app.include_router(router_vacantes)
 app.include_router(router_importaciones)
 app.include_router(router_coincidencias)
 app.include_router(router_integracion_cursos)
+app.include_router(router_insignias)

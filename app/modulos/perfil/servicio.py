@@ -64,7 +64,14 @@ def leer_perfil(sesion: Session, usuario_id: UUID) -> dict:
         "experiencias": [dict(x) for x in experiencias],
         "habilidades": [dict(x) for x in habilidades if x["categoria"] != "idioma"],
         "idiomas": [dict(x) for x in habilidades if x["categoria"] == "idioma"],
+        "insignias": _insignias(sesion, usuario_id),
     }
+
+
+def _insignias(sesion: Session, usuario_id: UUID) -> list[dict]:
+    from app.modulos.aprendizaje.insignias import de_usuario  # import local para evitar ciclo
+
+    return de_usuario(sesion, usuario_id)
 
 
 def actualizar_perfil(sesion: Session, cuenta: Cuenta, cambios: CambiosPerfil) -> dict:
