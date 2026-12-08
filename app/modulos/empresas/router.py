@@ -3,6 +3,7 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response, status
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.cuenta import Cuenta, obtener_cuenta, requerir_rol
@@ -72,6 +73,25 @@ def resenar_empresa(empresa_id: UUID, datos: Resena, cuenta: Cuenta = Depends(so
 def mis_reportes(cuenta: Cuenta = Depends(obtener_cuenta), sesion: Session = Depends(obtener_sesion)):
     """Reportes que hice y en qué estado están."""
     return reportes.mios(sesion, cuenta)
+
+
+class RespuestaAclaracion(BaseModel):
+    respuesta: str = Field(min_length=5, max_length=2000)
+
+
+@router.get("/resenas/aclaraciones")
+def aclaraciones_pendientes(cuenta: Cuenta = Depends(solo_estudiante), sesion: Session = Depends(obtener_sesion)):
+    """Preguntas del moderador sobre mis reseñas reportadas."""
+    from app.modulos.admin.moderacion import aclaraciones_pendientes as pendientes
+
+    return pendientes(sesion, cuenta)
+
+
+@router.post("/resenas/aclaraciones/{reporte_id}")
+def responder_aclaracion(reporte_id: UUID, datos: RespuestaAclaracion, cuenta: Cuenta = Depends(solo_estudiante), sesion: Session = Depends(obtener_sesion)):
+    from app.modulos.admin.moderacion import responder_aclaracion as responder
+
+    return responder(sesion, cuenta, reporte_id, datos.respuesta)
 
 
 @router.get("/resenas/mias")

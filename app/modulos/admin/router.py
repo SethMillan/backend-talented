@@ -3,11 +3,12 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response, status
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.cuenta import Cuenta
 from app.core.db import obtener_sesion
-from app.modulos.admin import metricas
+from app.modulos.admin import metricas, moderacion
 from app.modulos.admin import usuarios as adm_usuarios
 from app.modulos.admin import vacantes as adm_vacantes
 from app.modulos.admin.comun import Motivo, solo_admin
@@ -136,3 +137,27 @@ def cambiar_estado_empresa(empresa_id: UUID, cambio: CambioEstadoEmpresa, cuenta
 def verificar_empresa(empresa_id: UUID, datos: Verificacion, cuenta: Cuenta = Depends(solo_admin), sesion: Session = Depends(obtener_sesion)):
     """Marca la empresa como verificada (se muestra en el directorio y en el detalle de sus vacantes)."""
     return adm_usuarios.actualizar_empresa(sesion, cuenta, empresa_id, verificada=datos.verificada, motivo=datos.motivo)
+
+
+# ----- Moderación de reseñas -----
+class Decision(BaseModel):
+    accion: Literal["pedir_aclaracion", "mantener", "eliminar"]
+    mensaje: str = Field(min_length=5, max_length=1000, description="Pregunta para el autor o justificación de la decisión")
+
+
+@router.get("/moderacion/reportes")
+def reportes_por_moderar(
+    estado: Literal["abierto", "aclaracion_solicitada", "mantenida", "eliminada"] | None = Query(default=None, description="Sin estado: los pendientes"),
+    pagina: int = Query(default=1, ge=1),
+    por_pagina: int = Query(default=20, ge=1, le=100),
+    _: Cuenta = Depends(solo_admin),
+    sesion: Session = Depends(obtener_sesion),
+):
+    """Reportes con la reseña completa, su autor, la empresa y quién reportó."""
+    return moderacion.listar(sesion, estado=estado, pagina=pagina, por_pagina=por_pagina)
+
+
+@router.post("/moderacion/reportes/{reporte_id}/decision")
+def decidir_reporte(reporte_id: UUID, decision: Decision, cuenta: Cuenta = Depends(solo_admin), sesion: Session = Depends(obtener_sesion)):
+    """pedir_aclaracion: el autor recibe la pregunta. mantener o eliminar: resuelve todos los reportes pendientes de esa reseña."""
+    return moderacion.decidir(sesion, cuenta, reporte_id, decision.accion, decision.mensaje)
