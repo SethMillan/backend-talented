@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.cuenta import Cuenta
 from app.core.db import obtener_sesion
+from app.modulos.admin import cursos as adm_cursos
 from app.modulos.admin import metricas, moderacion
 from app.modulos.admin import usuarios as adm_usuarios
 from app.modulos.admin import vacantes as adm_vacantes
@@ -161,3 +162,25 @@ def reportes_por_moderar(
 def decidir_reporte(reporte_id: UUID, decision: Decision, cuenta: Cuenta = Depends(solo_admin), sesion: Session = Depends(obtener_sesion)):
     """pedir_aclaracion: el autor recibe la pregunta. mantener o eliminar: resuelve todos los reportes pendientes de esa reseña."""
     return moderacion.decidir(sesion, cuenta, reporte_id, decision.accion, decision.mensaje)
+
+
+# ----- Cursos de IA -----
+class CambioEstadoCurso(Motivo):
+    estado: Literal["activo", "retirado"]
+
+
+@router.get("/cursos")
+def cursos_admin(
+    estado: Literal["activo", "retirado"] | None = None,
+    habilidad_id: UUID | None = None,
+    _: Cuenta = Depends(solo_admin),
+    sesion: Session = Depends(obtener_sesion),
+):
+    """Cursos generados con IA por el servicio externo, con insignias emitidas y resultado promedio."""
+    return adm_cursos.listar(sesion, estado=estado, habilidad_id=habilidad_id)
+
+
+@router.patch("/cursos/{curso_id}/estado")
+def cambiar_estado_curso(curso_id: UUID, cambio: CambioEstadoCurso, cuenta: Cuenta = Depends(solo_admin), sesion: Session = Depends(obtener_sesion)):
+    """Retirar un curso impide emitir nuevas insignias y lo quita de las sugerencias; las insignias ya emitidas se conservan."""
+    return adm_cursos.cambiar_estado(sesion, cuenta, curso_id, cambio.estado, cambio.motivo)
