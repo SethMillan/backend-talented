@@ -115,6 +115,7 @@ app/
     matching/      cálculo de coincidencia y brechas
     aprendizaje/   cursos del servicio externo, insignias e integración (llave de servicio)
     cv_adaptado/   CV generado a partir del perfil, enfocado en una vacante, y su PDF
+    empresas/      directorio de empresas, reseñas y reportes
 migrations/        Alembic: versions/ (Python) y sql/ (el SQL de cada migración)
 db/init/           extensiones que se crean al iniciar Postgres en Docker
 ```
@@ -228,6 +229,14 @@ Estas rutas no usan token de usuario: piden el encabezado `X-API-Key`. El format
 | GET | `/cv-adaptados/{id}/pdf` | estudiante | Descarga el PDF; si es borrador lleva la marca "BORRADOR", y si está aprobado se genera una vez y se reutiliza |
 
 El CV solo usa datos que el estudiante ya tiene en su perfil: **adaptar significa ordenar y resaltar, nunca inventar**. Las habilidades que pide la vacante van primero y en negritas, las acreditadas con insignia se marcan y las experiencias que mencionan esas habilidades suben.
+
+### Empresas y reseñas
+
+| Método | Ruta | Quién | Qué hace |
+| --- | --- | --- | --- |
+| GET | `/empresas` | registrado | Empresas activas con calificación promedio, promedios por categoría y vacantes vigentes; filtros por nombre y ubicación, orden por calificación, vacantes o nombre |
+| GET | `/empresas/{id}` | registrado | Detalle de la empresa con sus promedios y vacantes vigentes |
+| GET · PUT | `/empresa/perfil` | empresa | Consulta o edita los datos de la propia empresa (nombre, sitio web, ubicación, descripción) |
 
 ### Administración
 

@@ -6,6 +6,7 @@ from app.modulos.aprendizaje.router import router as router_insignias
 from app.modulos.aprendizaje.router_integracion import router as router_integracion_cursos
 from app.modulos.catalogo.router import router as router_catalogo
 from app.modulos.cv_adaptado.router import router as router_cv_adaptado
+from app.modulos.empresas.router import router as router_empresas
 from app.modulos.identidad.router import router as router_identidad
 from app.modulos.matching.router import router as router_coincidencias
 from app.modulos.perfil.router import router as router_perfil
@@ -33,3 +34,4 @@ app.include_router(router_coincidencias)
 app.include_router(router_integracion_cursos)
 app.include_router(router_insignias)
 app.include_router(router_cv_adaptado)
+app.include_router(router_empresas)
