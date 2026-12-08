@@ -2,7 +2,7 @@
 
 API de **Talented**, la plataforma que conecta a estudiantes y recién egresados del TecNM con residencias profesionales, prácticas y primeros empleos. Les dice qué tanto encajan en cada vacante, qué les falta para calificar (la *brecha* o *gap*) y les ayuda a cerrarla.
 
-> **Estado:** MVP en desarrollo. Ya funcionan identidad, perfil y CV, vacantes, coincidencias, insignias, CV adaptado, empresas y reseñas. Lo que falta está en [Próximos cambios](#próximos-cambios).
+> **Estado:** MVP en desarrollo. Ya funcionan identidad, perfil y CV, vacantes, coincidencias, insignias, CV adaptado, empresas, reseñas y el panel de administración. Lo que falta está en [Próximos cambios](#próximos-cambios).
 
 ## Contenido
 
@@ -57,17 +57,18 @@ Con `AUTH_MODO_DEV=true` existe `POST /auth/dev/token`, que emite un token firma
 
 Los tokens de prueba duran 8 horas. **En producción `AUTH_MODO_DEV` debe ser `false`.**
 
-Para probar rutas de administrador, convierte una cuenta directamente en la base (todavía no hay un endpoint para eso):
+Para nombrar administradores (la cuenta debe estar registrada):
 
 ```bash
-docker exec -it talented-db psql -U talented -d talented -c "update identidad.usuarios set rol='administrador' where correo='ana@test.com';"
+docker compose exec api python -m app.modulos.admin promover correo@dominio.com
+docker compose exec api python -m app.modulos.admin degradar correo@dominio.com estudiante
 ```
 
 ### Migraciones
 
 ```bash
 docker compose exec api alembic upgrade head   # aplica las pendientes
-docker compose exec api alembic current        # versión actual (hoy: 0009)
+docker compose exec api alembic current        # versión actual (hoy: 0010)
 docker compose exec api alembic downgrade -1   # revierte la última
 ```
 
@@ -82,6 +83,7 @@ docker compose exec api alembic downgrade -1   # revierte la última
 | 0007 | Fuentes de vacantes (Talented, Adzuna y Jooble) |
 | 0008 | Nivel que acredita cada curso del servicio externo |
 | 0009 | Video principal y lecciones de los cursos |
+| 0010 | Aclaraciones en la moderación de reseñas |
 
 > En **Neon** la 0001 se aplicó antes de usar Alembic. Ahí primero se marca con `alembic stamp 0001` y después se corre `alembic upgrade head`.
 
@@ -116,6 +118,7 @@ app/
     aprendizaje/   cursos del servicio externo, insignias e integración (llave de servicio)
     cv_adaptado/   CV generado a partir del perfil, enfocado en una vacante, y su PDF
     empresas/      directorio de empresas, reseñas y reportes
+    admin/         métricas, vacantes, usuarios, empresas, moderación, cursos y auditoría
 migrations/        Alembic: versions/ (Python) y sql/ (el SQL de cada migración)
 db/init/           extensiones que se crean al iniciar Postgres en Docker
 ```
@@ -246,9 +249,31 @@ El CV solo usa datos que el estudiante ya tiene en su perfil: **adaptar signific
 
 ### Administración
 
-| Método | Ruta | Quién | Qué hace |
-| --- | --- | --- | --- |
-| POST | `/admin/importaciones/{adzuna\|jooble}` | admin | Importa vacantes de esa bolsa, descarta las que no son para estudiantes y marca como vencidas las que ya pasaron |
+Todas estas rutas son solo para el rol administrador. Las acciones que cambian algo piden un `motivo`, que queda en la bitácora de auditoría.
+
+| Método | Ruta | Qué hace |
+| --- | --- | --- |
+| GET | `/admin/metricas` | Panel: usuarios por rol, estado y tipo de registro; registros de los últimos 30 días; vacantes por estado, fuente y tipo; CV subidos y procesados; coincidencia promedio; insignias; reseñas y reportes pendientes |
+| GET | `/admin/vacantes` | Todas las vacantes, en cualquier estado, con filtros por estado, fuente, empresa y texto |
+| GET | `/admin/vacantes/{id}` | Detalle con la empresa y quién la publicó |
+| PATCH | `/admin/vacantes/{id}/estado` | Pausar, reactivar, marcar como vencida o retirar. Si se reactiva una vencida, se le dan 30 días más |
+| DELETE | `/admin/vacantes/{id}` | Elimina la vacante (con motivo) |
+| GET | `/admin/vacantes/{id}/candidatos` | Estudiantes ordenados por coincidencia con la vacante |
+| GET | `/admin/usuarios` | Nombre, correo, rol, tipo de registro (Google o correo), estado, % de perfil completo y empresa; filtros por rol, estado (por ejemplo, `suspendido`), texto y % mínimo de perfil |
+| GET | `/admin/usuarios/{id}` | Perfil completo: estudiante (perfil, CV y reseñas) o empresa, más sus consentimientos |
+| PATCH | `/admin/usuarios/{id}/estado` | Suspender o reactivar una cuenta (no la propia) |
+| GET | `/admin/empresas` | Empresas con miembros, vacantes, reseñas y reportes pendientes |
+| PATCH | `/admin/empresas/{id}/estado` | Suspender una empresa: oculta sus vacantes y le impide publicar |
+| PATCH | `/admin/empresas/{id}/verificacion` | Marcar la empresa como verificada |
+| GET | `/admin/moderacion/reportes` | Reportes pendientes con la reseña completa, su autor y quién reportó; primero las reseñas con más reportes |
+| POST | `/admin/moderacion/reportes/{id}/decision` | `pedir_aclaracion` (el autor recibe la pregunta), `mantener` o `eliminar`; las dos últimas resuelven todos los reportes pendientes de esa reseña |
+| GET | `/admin/cursos` | Cursos de IA en cualquier estado, con insignias emitidas y resultado promedio |
+| PATCH | `/admin/cursos/{id}/estado` | Retirar o activar un curso; las insignias ya emitidas se conservan |
+| GET | `/admin/auditoria` | Bitácora filtrable por acción (prefijo), entidad, persona y fechas |
+| GET | `/admin/auditoria/acciones` | Acciones registradas y cuántas veces ocurrieron |
+| POST | `/admin/importaciones/{adzuna\|jooble}` | Importa vacantes de esa bolsa, descarta las que no son para estudiantes y marca como vencidas las que ya pasaron |
+
+El autor de una reseña reportada responde las aclaraciones con `GET /resenas/aclaraciones` y `POST /resenas/aclaraciones/{reporte_id}`; no ve quién lo reportó.
 
 La importación también se puede lanzar desde la consola, por ejemplo para un cron:
 
@@ -298,7 +323,6 @@ docker compose exec api python -m app.modulos.vacantes.importadores adzuna
 | Bloque | Qué incluye |
 | --- | --- |
 | **Autoconocimiento** | Cuestionario Big Five (IPIP-50, de dominio público) con resultados privados por defecto y consentimiento del tutor para menores de edad |
-| **Administración** | Panel de métricas; revisión de vacantes (pausar, marcar vencida, eliminar, ver candidatos por coincidencia); usuarios y empresas (ver perfil, suspender); moderación de reseñas (pedir aclaración, mantener o eliminar); lista de cursos y bitácora de auditoría |
 | **Cierre** | Pruebas automáticas, revisión automática en GitHub, migraciones aplicadas en Neon y despliegue |
 | **Después del MVP** | Importación programada de vacantes; almacenamiento de archivos en la nube; extracción del CV y coincidencias con IA (embeddings con `pgvector`); verificación de reseñas |
 

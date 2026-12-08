@@ -1,4 +1,5 @@
 """Rutas del panel de administración (solo rol administrador)."""
+from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
@@ -8,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.cuenta import Cuenta
 from app.core.db import obtener_sesion
+from app.modulos.admin import auditoria
 from app.modulos.admin import cursos as adm_cursos
 from app.modulos.admin import metricas, moderacion
 from app.modulos.admin import usuarios as adm_usuarios
@@ -184,3 +186,28 @@ def cursos_admin(
 def cambiar_estado_curso(curso_id: UUID, cambio: CambioEstadoCurso, cuenta: Cuenta = Depends(solo_admin), sesion: Session = Depends(obtener_sesion)):
     """Retirar un curso impide emitir nuevas insignias y lo quita de las sugerencias; las insignias ya emitidas se conservan."""
     return adm_cursos.cambiar_estado(sesion, cuenta, curso_id, cambio.estado, cambio.motivo)
+
+
+# ----- Auditoría -----
+@router.get("/auditoria")
+def bitacora(
+    accion: str | None = Query(default=None, max_length=60, description="Prefijo de la acción, p. ej. 'admin_' o 'registro'"),
+    entidad: str | None = Query(default=None, max_length=40, examples=["vacante"]),
+    entidad_id: UUID | None = None,
+    actor: str | None = Query(default=None, max_length=100, description="Correo (o parte) de quien hizo la acción"),
+    desde: datetime | None = None,
+    hasta: datetime | None = None,
+    pagina: int = Query(default=1, ge=1),
+    por_pagina: int = Query(default=50, ge=1, le=200),
+    _: Cuenta = Depends(solo_admin),
+    sesion: Session = Depends(obtener_sesion),
+):
+    """Bitácora de auditoría, de lo más reciente a lo más antiguo. Es de solo inserción: nadie puede editarla."""
+    return auditoria.listar(sesion, accion=accion, entidad=entidad, entidad_id=entidad_id, actor=actor,
+                            desde=desde, hasta=hasta, pagina=pagina, por_pagina=por_pagina)
+
+
+@router.get("/auditoria/acciones")
+def acciones_auditadas(_: Cuenta = Depends(solo_admin), sesion: Session = Depends(obtener_sesion)):
+    """Acciones registradas y cuántas veces ocurrieron."""
+    return auditoria.acciones(sesion)
