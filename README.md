@@ -2,7 +2,7 @@
 
 API de **Talented**, la plataforma que conecta a estudiantes y recién egresados del TecNM con residencias profesionales, prácticas y primeros empleos. Les dice qué tanto encajan en cada vacante, qué les falta para calificar (la *brecha* o *gap*) y les ayuda a cerrarla.
 
-> **Estado:** MVP en desarrollo. Ya funcionan identidad, perfil y CV, vacantes, coincidencias, insignias y CV adaptado. Lo que falta está en [Próximos cambios](#próximos-cambios).
+> **Estado:** MVP en desarrollo. Ya funcionan identidad, perfil y CV, vacantes, coincidencias, insignias, CV adaptado, empresas y reseñas. Lo que falta está en [Próximos cambios](#próximos-cambios).
 
 ## Contenido
 
@@ -241,6 +241,8 @@ El CV solo usa datos que el estudiante ya tiene en su perfil: **adaptar signific
 | POST | `/empresas/{id}/resenas` | estudiante | Una reseña por empresa: clima laboral, estabilidad, crecimiento y trato en el proceso (1 a 5) y comentario opcional |
 | GET | `/resenas/mias` | estudiante | Reseñas propias y su estado |
 | PUT · DELETE | `/resenas/{id}` | estudiante (autor) | Edita o borra la reseña propia |
+| POST | `/resenas/{id}/reportes` | registrado | Reporta una reseña (ofensiva, falsa, datos personales, spam u otro) con una explicación; la revisa un administrador |
+| GET | `/resenas/reportes/mios` | registrado | Reportes propios y su estado |
 
 ### Administración
 

@@ -7,8 +7,8 @@ from sqlalchemy.orm import Session
 
 from app.core.cuenta import Cuenta, obtener_cuenta, requerir_rol
 from app.core.db import obtener_sesion
-from app.modulos.empresas import consulta, propia, resenas
-from app.modulos.empresas.esquemas import PerfilEmpresa, Resena
+from app.modulos.empresas import consulta, propia, reportes, resenas
+from app.modulos.empresas.esquemas import PerfilEmpresa, Reporte, Resena
 
 router = APIRouter(tags=["empresas"])
 
@@ -68,6 +68,12 @@ def resenar_empresa(empresa_id: UUID, datos: Resena, cuenta: Cuenta = Depends(so
     return resenas.crear(sesion, cuenta, empresa_id, datos)
 
 
+@router.get("/resenas/reportes/mios")
+def mis_reportes(cuenta: Cuenta = Depends(obtener_cuenta), sesion: Session = Depends(obtener_sesion)):
+    """Reportes que hice y en qué estado están."""
+    return reportes.mios(sesion, cuenta)
+
+
 @router.get("/resenas/mias")
 def mis_resenas(cuenta: Cuenta = Depends(solo_estudiante), sesion: Session = Depends(obtener_sesion)):
     return resenas.mias(sesion, cuenta)
@@ -82,3 +88,9 @@ def editar_resena(resena_id: UUID, datos: Resena, cuenta: Cuenta = Depends(solo_
 def borrar_resena(resena_id: UUID, cuenta: Cuenta = Depends(solo_estudiante), sesion: Session = Depends(obtener_sesion)):
     resenas.borrar(sesion, cuenta, resena_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/resenas/{resena_id}/reportes", status_code=status.HTTP_201_CREATED)
+def reportar_resena(resena_id: UUID, datos: Reporte, cuenta: Cuenta = Depends(obtener_cuenta), sesion: Session = Depends(obtener_sesion)):
+    """Cualquier cuenta registrada (estudiante o empresa) puede reportar una reseña; la revisa un administrador."""
+    return reportes.reportar(sesion, cuenta, resena_id, datos)
