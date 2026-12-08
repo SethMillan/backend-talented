@@ -237,6 +237,10 @@ El CV solo usa datos que el estudiante ya tiene en su perfil: **adaptar signific
 | GET | `/empresas` | registrado | Empresas activas con calificación promedio, promedios por categoría y vacantes vigentes; filtros por nombre y ubicación, orden por calificación, vacantes o nombre |
 | GET | `/empresas/{id}` | registrado | Detalle de la empresa con sus promedios y vacantes vigentes |
 | GET · PUT | `/empresa/perfil` | empresa | Consulta o edita los datos de la propia empresa (nombre, sitio web, ubicación, descripción) |
+| GET | `/empresas/{id}/resenas` | registrado | Reseñas publicadas; el autor aparece solo como "Estudiante de {carrera}" |
+| POST | `/empresas/{id}/resenas` | estudiante | Una reseña por empresa: clima laboral, estabilidad, crecimiento y trato en el proceso (1 a 5) y comentario opcional |
+| GET | `/resenas/mias` | estudiante | Reseñas propias y su estado |
+| PUT · DELETE | `/resenas/{id}` | estudiante (autor) | Edita o borra la reseña propia |
 
 ### Administración
 
@@ -291,7 +295,6 @@ docker compose exec api python -m app.modulos.vacantes.importadores adzuna
 
 | Bloque | Qué incluye |
 | --- | --- |
-| **Empresas y reseñas** | Listado y detalle de empresas; reseñas por categoría (1 a 5), una por usuario y empresa, y reporte de reseñas |
 | **Autoconocimiento** | Cuestionario Big Five (IPIP-50, de dominio público) con resultados privados por defecto y consentimiento del tutor para menores de edad |
 | **Administración** | Panel de métricas; revisión de vacantes (pausar, marcar vencida, eliminar, ver candidatos por coincidencia); usuarios y empresas (ver perfil, suspender); moderación de reseñas (pedir aclaración, mantener o eliminar); lista de cursos y bitácora de auditoría |
 | **Cierre** | Pruebas automáticas, revisión automática en GitHub, migraciones aplicadas en Neon y despliegue |

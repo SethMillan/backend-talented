@@ -2,13 +2,13 @@
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.cuenta import Cuenta, obtener_cuenta, requerir_rol
 from app.core.db import obtener_sesion
-from app.modulos.empresas import consulta, propia
-from app.modulos.empresas.esquemas import PerfilEmpresa
+from app.modulos.empresas import consulta, propia, resenas
+from app.modulos.empresas.esquemas import PerfilEmpresa, Resena
 
 router = APIRouter(tags=["empresas"])
 
@@ -44,3 +44,41 @@ def mi_empresa(cuenta: Cuenta = Depends(requerir_rol("reclutador")), sesion: Ses
 def editar_mi_empresa(datos: PerfilEmpresa, cuenta: Cuenta = Depends(requerir_rol("reclutador")), sesion: Session = Depends(obtener_sesion)):
     """Actualiza nombre, sitio web, ubicación y descripción de la empresa."""
     return propia.editar(sesion, cuenta, datos)
+
+
+# ----- Reseñas -----
+solo_estudiante = requerir_rol("estudiante")
+
+
+@router.get("/empresas/{empresa_id}/resenas")
+def resenas_de_empresa(
+    empresa_id: UUID,
+    pagina: int = Query(default=1, ge=1),
+    por_pagina: int = Query(default=20, ge=1, le=50),
+    cuenta: Cuenta = Depends(obtener_cuenta),
+    sesion: Session = Depends(obtener_sesion),
+):
+    """Reseñas publicadas, sin el nombre del autor (solo 'Estudiante de {carrera}')."""
+    return resenas.de_empresa(sesion, cuenta, empresa_id, pagina, por_pagina)
+
+
+@router.post("/empresas/{empresa_id}/resenas", status_code=status.HTTP_201_CREATED)
+def resenar_empresa(empresa_id: UUID, datos: Resena, cuenta: Cuenta = Depends(solo_estudiante), sesion: Session = Depends(obtener_sesion)):
+    """Una reseña por estudiante y empresa: cuatro categorías del 1 al 5 y un comentario opcional."""
+    return resenas.crear(sesion, cuenta, empresa_id, datos)
+
+
+@router.get("/resenas/mias")
+def mis_resenas(cuenta: Cuenta = Depends(solo_estudiante), sesion: Session = Depends(obtener_sesion)):
+    return resenas.mias(sesion, cuenta)
+
+
+@router.put("/resenas/{resena_id}")
+def editar_resena(resena_id: UUID, datos: Resena, cuenta: Cuenta = Depends(solo_estudiante), sesion: Session = Depends(obtener_sesion)):
+    return resenas.editar(sesion, cuenta, resena_id, datos)
+
+
+@router.delete("/resenas/{resena_id}", status_code=status.HTTP_204_NO_CONTENT)
+def borrar_resena(resena_id: UUID, cuenta: Cuenta = Depends(solo_estudiante), sesion: Session = Depends(obtener_sesion)):
+    resenas.borrar(sesion, cuenta, resena_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
