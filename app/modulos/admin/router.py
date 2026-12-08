@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.cuenta import Cuenta
 from app.core.db import obtener_sesion
 from app.modulos.admin import metricas
+from app.modulos.admin import usuarios as adm_usuarios
 from app.modulos.admin import vacantes as adm_vacantes
 from app.modulos.admin.comun import Motivo, solo_admin
 
@@ -69,3 +70,69 @@ def candidatos_de_vacante(
 ):
     """Estudiantes ordenados por coincidencia con la vacante."""
     return adm_vacantes.candidatos(sesion, vacante_id, minimo=minimo, limite=limite)
+
+
+# ----- Usuarios -----
+class CambioEstadoUsuario(Motivo):
+    estado: Literal["activo", "suspendido"]
+
+
+@router.get("/usuarios")
+def listar_usuarios(
+    rol: Literal["estudiante", "reclutador", "administrador"] | None = None,
+    estado: Literal["activo", "suspendido", "pendiente_borrado"] | None = Query(default=None, description="'suspendido' para ver las cuentas suspendidas"),
+    q: str | None = Query(default=None, max_length=100, description="Nombre o correo"),
+    perfil_minimo: float | None = Query(default=None, ge=0, le=100, description="% mínimo de perfil completo"),
+    pagina: int = Query(default=1, ge=1),
+    por_pagina: int = Query(default=20, ge=1, le=100),
+    _: Cuenta = Depends(solo_admin),
+    sesion: Session = Depends(obtener_sesion),
+):
+    """Nombre, correo, rol, tipo de registro (Google o correo), estado, % de perfil completo y empresa."""
+    return adm_usuarios.listar_usuarios(sesion, rol=rol, estado=estado, q=q, perfil_minimo=perfil_minimo, pagina=pagina, por_pagina=por_pagina)
+
+
+@router.get("/usuarios/{usuario_id}")
+def ver_usuario(usuario_id: UUID, _: Cuenta = Depends(solo_admin), sesion: Session = Depends(obtener_sesion)):
+    """Perfil completo del usuario (estudiante: perfil, CV y reseñas; empresa: sus datos) y sus consentimientos."""
+    return adm_usuarios.ver_usuario(sesion, usuario_id)
+
+
+@router.patch("/usuarios/{usuario_id}/estado")
+def cambiar_estado_usuario(usuario_id: UUID, cambio: CambioEstadoUsuario, cuenta: Cuenta = Depends(solo_admin), sesion: Session = Depends(obtener_sesion)):
+    """Suspender o reactivar una cuenta. Una cuenta suspendida no puede usar la API (403)."""
+    return adm_usuarios.cambiar_estado_usuario(sesion, cuenta, usuario_id, cambio.estado, cambio.motivo)
+
+
+# ----- Empresas -----
+class CambioEstadoEmpresa(Motivo):
+    estado: Literal["activa", "suspendida"]
+
+
+class Verificacion(Motivo):
+    verificada: bool
+
+
+@router.get("/empresas")
+def listar_empresas_admin(
+    estado: Literal["activa", "suspendida"] | None = None,
+    q: str | None = Query(default=None, max_length=100),
+    pagina: int = Query(default=1, ge=1),
+    por_pagina: int = Query(default=20, ge=1, le=100),
+    _: Cuenta = Depends(solo_admin),
+    sesion: Session = Depends(obtener_sesion),
+):
+    """Empresas con miembros, vacantes, reseñas y reportes pendientes."""
+    return adm_usuarios.listar_empresas(sesion, estado=estado, q=q, pagina=pagina, por_pagina=por_pagina)
+
+
+@router.patch("/empresas/{empresa_id}/estado")
+def cambiar_estado_empresa(empresa_id: UUID, cambio: CambioEstadoEmpresa, cuenta: Cuenta = Depends(solo_admin), sesion: Session = Depends(obtener_sesion)):
+    """Suspender una empresa oculta sus vacantes y le impide publicar o editar."""
+    return adm_usuarios.actualizar_empresa(sesion, cuenta, empresa_id, estado=cambio.estado, motivo=cambio.motivo)
+
+
+@router.patch("/empresas/{empresa_id}/verificacion")
+def verificar_empresa(empresa_id: UUID, datos: Verificacion, cuenta: Cuenta = Depends(solo_admin), sesion: Session = Depends(obtener_sesion)):
+    """Marca la empresa como verificada (se muestra en el directorio y en el detalle de sus vacantes)."""
+    return adm_usuarios.actualizar_empresa(sesion, cuenta, empresa_id, verificada=datos.verificada, motivo=datos.motivo)
