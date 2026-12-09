@@ -121,6 +121,7 @@ app/
     cv_adaptado/   CV generado a partir del perfil, enfocado en una vacante, y su PDF
     empresas/      directorio de empresas, reseñas y reportes
     admin/         métricas, vacantes, usuarios, empresas, moderación, cursos y auditoría
+    autoconocimiento/  cuestionario Big Five (IPIP-50), calificación y consentimientos
 migrations/        Alembic: versions/ (Python) y sql/ (el SQL de cada migración)
 db/init/           extensiones que se crean al iniciar Postgres en Docker
 ```
@@ -211,6 +212,21 @@ Los videos solo pueden ser de YouTube o Vimeo (`https`). La API los convierte en
 - 85% del porcentaje sale de las habilidades: cada una pesa según su importancia (1–5) y vale 1.5 veces más si es obligatoria. Cuenta completa si el estudiante tiene el nivel pedido, proporcional si tiene menos, 70% si no tiene nivel registrado y 0 si no la tiene.
 - 15% sale de la carrera. Si la vacante no pide una carrera en particular, se da completo.
 - Solo se recalcula cuando cambian el perfil o la vacante.
+
+### Autoconocimiento (Big Five)
+
+| Método | Ruta | Quién | Qué hace |
+| --- | --- | --- | --- |
+| GET | `/autoconocimiento/estado` | estudiante | Qué falta para contestar (fecha de nacimiento, consentimientos) y cuántas evaluaciones hay |
+| POST | `/autoconocimiento/consentimiento` | estudiante | Consentimiento expreso para tratar datos sensibles |
+| GET | `/autoconocimiento/cuestionario` | estudiante | Las 50 afirmaciones y la escala del 1 al 5 (sin decir a qué rasgo pertenece cada una, para no sesgar) |
+| POST | `/autoconocimiento/evaluaciones` | estudiante | Califica las 50 respuestas: cinco rasgos de 0 a 100, nivel (bajo, medio o alto) e interpretación |
+| GET | `/autoconocimiento/evaluaciones[/{id}]` | estudiante | Historial y detalle, con aviso si las respuestas parecen poco cuidadosas |
+| DELETE | `/autoconocimiento/evaluaciones/{id}` | estudiante | Borra una evaluación |
+
+**Cómo se califica:** se usa el IPIP-50 (Goldberg, 1992), cuyas afirmaciones son de dominio público, con una traducción propia que está en `app/modulos/autoconocimiento/ipip50_es.json`. Cada rasgo tiene 10 afirmaciones; en las invertidas, la respuesta se cuenta como `6 − respuesta`. La suma (de 10 a 50) se convierte a escala 0–100 con `(suma − 10) / 40 × 100`. El cálculo se hace en el servidor, sin APIs externas.
+
+**Privacidad:** los resultados son privados. No los ve el administrador, no entran en las coincidencias con vacantes y la bitácora registra que hubo una evaluación, pero no guarda respuestas ni puntajes.
 
 ### Integración con el servicio de cursos
 

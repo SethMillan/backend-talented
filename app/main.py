@@ -5,6 +5,7 @@ from app.core.config import obtener_configuracion
 from app.modulos.admin.router import router as router_admin
 from app.modulos.aprendizaje.router import router as router_insignias
 from app.modulos.aprendizaje.router_integracion import router as router_integracion_cursos
+from app.modulos.autoconocimiento.router import router as router_autoconocimiento
 from app.modulos.catalogo.router import router as router_catalogo
 from app.modulos.cv_adaptado.router import router as router_cv_adaptado
 from app.modulos.empresas.router import router as router_empresas
@@ -37,3 +38,4 @@ app.include_router(router_insignias)
 app.include_router(router_cv_adaptado)
 app.include_router(router_empresas)
 app.include_router(router_admin)
+app.include_router(router_autoconocimiento)

@@ -1,0 +1,331 @@
+{
+ "instrumento": "IPIP-50-es-talented-v1",
+ "nombre": "Marcadores de los Cinco Grandes, 50 reactivos (IPIP)",
+ "fuente": "Goldberg, L. R. (1992). The development of markers for the Big-Five factor structure. Psychological Assessment, 4, 26-42. Reactivos del International Personality Item Pool (ipip.ori.org), de dominio público.",
+ "traduccion": "Traducción al español del equipo de Talented a partir de los reactivos originales en inglés. No está validada psicométricamente en población mexicana; los resultados son orientativos.",
+ "instrucciones": "Lee cada afirmación y elige qué tan bien te describe como eres normalmente, no como te gustaría ser. No hay respuestas buenas ni malas.",
+ "escala": [
+  {
+   "valor": 1,
+   "texto": "Muy en desacuerdo"
+  },
+  {
+   "valor": 2,
+   "texto": "En desacuerdo"
+  },
+  {
+   "valor": 3,
+   "texto": "Ni de acuerdo ni en desacuerdo"
+  },
+  {
+   "valor": 4,
+   "texto": "De acuerdo"
+  },
+  {
+   "valor": 5,
+   "texto": "Muy de acuerdo"
+  }
+ ],
+ "reactivos": [
+  {
+   "id": 1,
+   "texto": "Soy el alma de la fiesta.",
+   "rasgo": "extraversion",
+   "invertida": false
+  },
+  {
+   "id": 2,
+   "texto": "Me preocupo poco por los demás.",
+   "rasgo": "amabilidad",
+   "invertida": true
+  },
+  {
+   "id": 3,
+   "texto": "Siempre estoy preparado.",
+   "rasgo": "responsabilidad",
+   "invertida": false
+  },
+  {
+   "id": 4,
+   "texto": "Me estreso con facilidad.",
+   "rasgo": "estabilidad_emocional",
+   "invertida": true
+  },
+  {
+   "id": 5,
+   "texto": "Tengo un vocabulario amplio.",
+   "rasgo": "apertura",
+   "invertida": false
+  },
+  {
+   "id": 6,
+   "texto": "No hablo mucho.",
+   "rasgo": "extraversion",
+   "invertida": true
+  },
+  {
+   "id": 7,
+   "texto": "Me interesan las personas.",
+   "rasgo": "amabilidad",
+   "invertida": false
+  },
+  {
+   "id": 8,
+   "texto": "Dejo mis cosas tiradas por ahí.",
+   "rasgo": "responsabilidad",
+   "invertida": true
+  },
+  {
+   "id": 9,
+   "texto": "Estoy relajado la mayor parte del tiempo.",
+   "rasgo": "estabilidad_emocional",
+   "invertida": false
+  },
+  {
+   "id": 10,
+   "texto": "Me cuesta entender ideas abstractas.",
+   "rasgo": "apertura",
+   "invertida": true
+  },
+  {
+   "id": 11,
+   "texto": "Me siento cómodo con otras personas.",
+   "rasgo": "extraversion",
+   "invertida": false
+  },
+  {
+   "id": 12,
+   "texto": "Insulto a la gente.",
+   "rasgo": "amabilidad",
+   "invertida": true
+  },
+  {
+   "id": 13,
+   "texto": "Pongo atención a los detalles.",
+   "rasgo": "responsabilidad",
+   "invertida": false
+  },
+  {
+   "id": 14,
+   "texto": "Me preocupo por las cosas.",
+   "rasgo": "estabilidad_emocional",
+   "invertida": true
+  },
+  {
+   "id": 15,
+   "texto": "Tengo una imaginación muy viva.",
+   "rasgo": "apertura",
+   "invertida": false
+  },
+  {
+   "id": 16,
+   "texto": "Prefiero pasar desapercibido.",
+   "rasgo": "extraversion",
+   "invertida": true
+  },
+  {
+   "id": 17,
+   "texto": "Comprendo los sentimientos de los demás.",
+   "rasgo": "amabilidad",
+   "invertida": false
+  },
+  {
+   "id": 18,
+   "texto": "Hago un desastre las cosas.",
+   "rasgo": "responsabilidad",
+   "invertida": true
+  },
+  {
+   "id": 19,
+   "texto": "Rara vez me siento triste.",
+   "rasgo": "estabilidad_emocional",
+   "invertida": false
+  },
+  {
+   "id": 20,
+   "texto": "No me interesan las ideas abstractas.",
+   "rasgo": "apertura",
+   "invertida": true
+  },
+  {
+   "id": 21,
+   "texto": "Inicio conversaciones.",
+   "rasgo": "extraversion",
+   "invertida": false
+  },
+  {
+   "id": 22,
+   "texto": "No me interesan los problemas de los demás.",
+   "rasgo": "amabilidad",
+   "invertida": true
+  },
+  {
+   "id": 23,
+   "texto": "Hago mis tareas de inmediato.",
+   "rasgo": "responsabilidad",
+   "invertida": false
+  },
+  {
+   "id": 24,
+   "texto": "Me altero con facilidad.",
+   "rasgo": "estabilidad_emocional",
+   "invertida": true
+  },
+  {
+   "id": 25,
+   "texto": "Tengo ideas excelentes.",
+   "rasgo": "apertura",
+   "invertida": false
+  },
+  {
+   "id": 26,
+   "texto": "Tengo poco que decir.",
+   "rasgo": "extraversion",
+   "invertida": true
+  },
+  {
+   "id": 27,
+   "texto": "Soy de corazón blando.",
+   "rasgo": "amabilidad",
+   "invertida": false
+  },
+  {
+   "id": 28,
+   "texto": "A menudo olvido regresar las cosas a su lugar.",
+   "rasgo": "responsabilidad",
+   "invertida": true
+  },
+  {
+   "id": 29,
+   "texto": "Me molesto con facilidad.",
+   "rasgo": "estabilidad_emocional",
+   "invertida": true
+  },
+  {
+   "id": 30,
+   "texto": "No tengo buena imaginación.",
+   "rasgo": "apertura",
+   "invertida": true
+  },
+  {
+   "id": 31,
+   "texto": "En las fiestas hablo con muchas personas distintas.",
+   "rasgo": "extraversion",
+   "invertida": false
+  },
+  {
+   "id": 32,
+   "texto": "En realidad no me interesan los demás.",
+   "rasgo": "amabilidad",
+   "invertida": true
+  },
+  {
+   "id": 33,
+   "texto": "Me gusta el orden.",
+   "rasgo": "responsabilidad",
+   "invertida": false
+  },
+  {
+   "id": 34,
+   "texto": "Cambio mucho de humor.",
+   "rasgo": "estabilidad_emocional",
+   "invertida": true
+  },
+  {
+   "id": 35,
+   "texto": "Entiendo las cosas rápidamente.",
+   "rasgo": "apertura",
+   "invertida": false
+  },
+  {
+   "id": 36,
+   "texto": "No me gusta llamar la atención.",
+   "rasgo": "extraversion",
+   "invertida": true
+  },
+  {
+   "id": 37,
+   "texto": "Me doy tiempo para los demás.",
+   "rasgo": "amabilidad",
+   "invertida": false
+  },
+  {
+   "id": 38,
+   "texto": "Evado mis responsabilidades.",
+   "rasgo": "responsabilidad",
+   "invertida": true
+  },
+  {
+   "id": 39,
+   "texto": "Tengo cambios de humor frecuentes.",
+   "rasgo": "estabilidad_emocional",
+   "invertida": true
+  },
+  {
+   "id": 40,
+   "texto": "Uso palabras difíciles.",
+   "rasgo": "apertura",
+   "invertida": false
+  },
+  {
+   "id": 41,
+   "texto": "No me molesta ser el centro de atención.",
+   "rasgo": "extraversion",
+   "invertida": false
+  },
+  {
+   "id": 42,
+   "texto": "Siento las emociones de los demás.",
+   "rasgo": "amabilidad",
+   "invertida": false
+  },
+  {
+   "id": 43,
+   "texto": "Sigo un horario.",
+   "rasgo": "responsabilidad",
+   "invertida": false
+  },
+  {
+   "id": 44,
+   "texto": "Me irrito con facilidad.",
+   "rasgo": "estabilidad_emocional",
+   "invertida": true
+  },
+  {
+   "id": 45,
+   "texto": "Dedico tiempo a reflexionar sobre las cosas.",
+   "rasgo": "apertura",
+   "invertida": false
+  },
+  {
+   "id": 46,
+   "texto": "Soy callado con los desconocidos.",
+   "rasgo": "extraversion",
+   "invertida": true
+  },
+  {
+   "id": 47,
+   "texto": "Hago que la gente se sienta a gusto.",
+   "rasgo": "amabilidad",
+   "invertida": false
+  },
+  {
+   "id": 48,
+   "texto": "Soy exigente en mi trabajo.",
+   "rasgo": "responsabilidad",
+   "invertida": false
+  },
+  {
+   "id": 49,
+   "texto": "A menudo me siento triste.",
+   "rasgo": "estabilidad_emocional",
+   "invertida": true
+  },
+  {
+   "id": 50,
+   "texto": "Estoy lleno de ideas.",
+   "rasgo": "apertura",
+   "invertida": false
+  }
+ ]
+}
