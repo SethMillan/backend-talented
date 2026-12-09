@@ -2,6 +2,8 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Response, status
+from typing import Literal
+
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
@@ -44,6 +46,26 @@ def consentir(datos: Consentimiento, cuenta: Cuenta = Depends(solo_estudiante), 
     return servicio.dar_consentimiento(sesion, cuenta)
 
 
+class ConsentimientoTutor(BaseModel):
+    nombre_tutor: str = Field(min_length=5, max_length=200, description="Nombre completo de la madre, padre o tutor")
+    parentesco: Literal["madre", "padre", "tutor_legal"]
+    acepto: bool = Field(description="El tutor autoriza que el menor conteste el cuestionario")
+
+
+@router.post("/consentimiento-tutor")
+def consentir_tutor(datos: ConsentimientoTutor, cuenta: Cuenta = Depends(solo_estudiante), sesion: Session = Depends(obtener_sesion)):
+    """Para menores de 18: la madre, padre o tutor autoriza el cuestionario (lo captura el estudiante con su tutor presente)."""
+    if not datos.acepto:
+        return servicio.estado(sesion, cuenta)
+    return servicio.consentimiento_tutor(sesion, cuenta, datos.nombre_tutor, datos.parentesco)
+
+
+@router.post("/consentimiento/revocar")
+def revocar_consentimiento(cuenta: Cuenta = Depends(solo_estudiante), sesion: Session = Depends(obtener_sesion)):
+    """Retira el consentimiento y borra todas las evaluaciones Big Five del estudiante."""
+    return servicio.revocar(sesion, cuenta)
+
+
 @router.get("/cuestionario")
 def cuestionario(_: Cuenta = Depends(solo_estudiante)):
     """Las 50 afirmaciones del IPIP-50 con la escala de respuesta."""
@@ -72,3 +94,13 @@ def borrar_evaluacion(evaluacion_id: UUID, cuenta: Cuenta = Depends(solo_estudia
     """El estudiante puede borrar sus datos sensibles cuando quiera."""
     servicio.borrar(sesion, cuenta, evaluacion_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+class Compartir(BaseModel):
+    compartir: bool = Field(description="true: las empresas ven solo el nivel (bajo, medio, alto) de cada rasgo; false: privada")
+
+
+@router.patch("/evaluaciones/{evaluacion_id}/compartir")
+def compartir_evaluacion(evaluacion_id: UUID, datos: Compartir, cuenta: Cuenta = Depends(solo_estudiante), sesion: Session = Depends(obtener_sesion)):
+    """Solo una evaluación puede estar compartida. Las empresas nunca ven puntajes ni respuestas."""
+    return servicio.compartir(sesion, cuenta, evaluacion_id, datos.compartir)

@@ -136,3 +136,66 @@ def borrar(sesion: Session, cuenta: Cuenta, evaluacion_id: UUID) -> None:
     registrar_evento(sesion, actor_id=cuenta.id, actor_rol=cuenta.rol, accion="borrar_evaluacion_big_five",
                      entidad="evaluacion_big_five", entidad_id=evaluacion_id)
     sesion.commit()
+
+
+# ----- Menores de edad y control del estudiante sobre sus datos -----
+def consentimiento_tutor(sesion: Session, cuenta: Cuenta, nombre_tutor: str, parentesco: str) -> dict:
+    situacion = estado(sesion, cuenta)
+    if not situacion["es_menor"]:
+        raise HTTPException(422, "Solo hace falta para menores de 18 años")
+    if situacion["consentimiento_tutor"]:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Ya hay un consentimiento de tutor vigente")
+    sesion.execute(
+        text("""insert into identidad.consentimientos (usuario_id, tipo, version_documento, nombre_tutor)
+                values (:u, 'tutor', :v, :n)"""),
+        {"u": cuenta.id, "v": obtener_configuracion().aviso_privacidad_version, "n": f"{nombre_tutor.strip()} ({parentesco})"},
+    )
+    registrar_evento(sesion, actor_id=cuenta.id, actor_rol=cuenta.rol, accion="consentimiento_tutor", entidad="consentimiento",
+                     entidad_id=cuenta.id, detalle={"parentesco": parentesco})
+    sesion.commit()
+    return estado(sesion, cuenta)
+
+
+def revocar(sesion: Session, cuenta: Cuenta) -> dict:
+    """Revoca el consentimiento de datos sensibles y borra todas las evaluaciones (derecho de cancelación)."""
+    if not _consentimiento(sesion, cuenta.id, "datos_sensibles"):
+        raise HTTPException(status.HTTP_409_CONFLICT, "No hay un consentimiento vigente que revocar")
+    sesion.execute(
+        text("""update identidad.consentimientos set revocado_en = now()
+                where usuario_id = :u and tipo in ('datos_sensibles', 'tutor') and revocado_en is null"""),
+        {"u": cuenta.id},
+    )
+    borradas = sesion.execute(
+        text("delete from autoconocimiento.evaluaciones_big_five where usuario_id = :u"), {"u": cuenta.id}
+    ).rowcount
+    registrar_evento(sesion, actor_id=cuenta.id, actor_rol=cuenta.rol, accion="revocar_datos_sensibles", entidad="consentimiento",
+                     entidad_id=cuenta.id, detalle={"evaluaciones_borradas": borradas})
+    sesion.commit()
+    return {**estado(sesion, cuenta), "evaluaciones_borradas": borradas}
+
+
+def compartir(sesion: Session, cuenta: Cuenta, evaluacion_id: UUID, compartir_resumen: bool) -> dict:
+    """Solo una evaluación puede estar compartida: al compartir una, las demás vuelven a ser privadas."""
+    detalle(sesion, cuenta, evaluacion_id)
+    if compartir_resumen:
+        sesion.execute(text("update autoconocimiento.evaluaciones_big_five set privada = true where usuario_id = :u"), {"u": cuenta.id})
+    sesion.execute(
+        text("update autoconocimiento.evaluaciones_big_five set privada = :p where id = :id"),
+        {"p": not compartir_resumen, "id": evaluacion_id},
+    )
+    registrar_evento(sesion, actor_id=cuenta.id, actor_rol=cuenta.rol, accion="compartir_big_five" if compartir_resumen else "ocultar_big_five",
+                     entidad="evaluacion_big_five", entidad_id=evaluacion_id)
+    sesion.commit()
+    return detalle(sesion, cuenta, evaluacion_id)
+
+
+def resumen_compartido(sesion: Session, usuario_id: UUID) -> list[dict] | None:
+    """Solo rasgo y nivel (sin puntajes ni respuestas) de la evaluación que el estudiante decidió compartir."""
+    fila = sesion.execute(
+        text(f"""select {COLUMNAS} from autoconocimiento.evaluaciones_big_five
+                 where usuario_id = :u and not privada order by creado_en desc limit 1"""),
+        {"u": usuario_id},
+    ).mappings().first()
+    if fila is None:
+        return None
+    return [{"rasgo": r["nombre"], "nivel": r["nivel"]} for r in _formato(fila)["resultados"]]

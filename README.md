@@ -2,7 +2,7 @@
 
 API de **Talented**, la plataforma que conecta a estudiantes y recién egresados del TecNM con residencias profesionales, prácticas y primeros empleos. Les dice qué tanto encajan en cada vacante, qué les falta para calificar (la *brecha* o *gap*) y les ayuda a cerrarla.
 
-> **Estado:** MVP en desarrollo. Ya funcionan identidad, perfil y CV, vacantes, coincidencias, insignias, CV adaptado, empresas, reseñas y el panel de administración. Lo que falta está en [Próximos cambios](#próximos-cambios).
+> **Estado:** MVP en desarrollo. Ya funcionan identidad, perfil y CV, vacantes, coincidencias, insignias, CV adaptado, empresas, reseñas, autoconocimiento (Big Five) y el panel de administración. Lo que falta está en [Próximos cambios](#próximos-cambios).
 
 ## Contenido
 
@@ -223,6 +223,9 @@ Los videos solo pueden ser de YouTube o Vimeo (`https`). La API los convierte en
 | POST | `/autoconocimiento/evaluaciones` | estudiante | Califica las 50 respuestas: cinco rasgos de 0 a 100, nivel (bajo, medio o alto) e interpretación |
 | GET | `/autoconocimiento/evaluaciones[/{id}]` | estudiante | Historial y detalle, con aviso si las respuestas parecen poco cuidadosas |
 | DELETE | `/autoconocimiento/evaluaciones/{id}` | estudiante | Borra una evaluación |
+| POST | `/autoconocimiento/consentimiento-tutor` | estudiante menor de 18 | La madre, padre o tutor autoriza el cuestionario |
+| POST | `/autoconocimiento/consentimiento/revocar` | estudiante | Retira el consentimiento y borra todas sus evaluaciones |
+| PATCH | `/autoconocimiento/evaluaciones/{id}/compartir` | estudiante | Comparte con empresas solo el nivel de cada rasgo (nunca puntajes ni respuestas); solo una evaluación a la vez |
 
 **Cómo se califica:** se usa el IPIP-50 (Goldberg, 1992), cuyas afirmaciones son de dominio público, con una traducción propia que está en `app/modulos/autoconocimiento/ipip50_es.json`. Cada rasgo tiene 10 afirmaciones; en las invertidas, la respuesta se cuenta como `6 − respuesta`. La suma (de 10 a 50) se convierte a escala 0–100 con `(suma − 10) / 40 × 100`. El cálculo se hace en el servidor, sin APIs externas.
 
@@ -337,6 +340,7 @@ docker compose exec api python -m app.modulos.vacantes.importadores adzuna
 - **Extracción del CV:** funciona con reglas (encabezados, fechas y el catálogo), no con IA. Un PDF escaneado no se puede leer, y un CV a dos columnas puede salir desordenado. Por eso todo lo extraído queda marcado como `extraido_cv` para que el estudiante lo revise.
 - **Coincidencias:** se calculan con reglas transparentes, no con embeddings. Las vacantes importadas solo tienen las habilidades que se detectan en su texto, así que su porcentaje es menos preciso.
 - **Vacantes importadas:** se importan a mano o desde la consola (todavía no hay tarea programada). El tipo, la modalidad y las habilidades se deducen del texto y pueden fallar en anuncios poco claros.
+- **Big Five:** es una herramienta de orientación, no un diagnóstico (RF-34). La traducción al español es propia y no está validada en población mexicana. El puntaje 0–100 es el porcentaje de la escala, no un percentil, porque no hay normas de referencia. Los niveles bajo, medio y alto usan cortes fijos (40 y 60). El consentimiento del tutor se registra con el nombre que captura el estudiante, sin verificar su identidad. Las empresas todavía no tienen una vista de perfiles de estudiantes, así que lo que el estudiante comparte aún no se muestra en ningún lado.
 - **Postulaciones:** el estudiante aplica en el enlace de la vacante; Talented no guarda postulaciones.
 - **Archivos:** en local se guardan en un volumen de Docker (`talented-almacen`), no en un almacenamiento en la nube.
 - **Base local:** el Docker de este repositorio es solo para pruebas; los datos reales viven en Neon.
@@ -345,7 +349,6 @@ docker compose exec api python -m app.modulos.vacantes.importadores adzuna
 
 | Bloque | Qué incluye |
 | --- | --- |
-| **Autoconocimiento** | Cuestionario Big Five (IPIP-50, de dominio público) con resultados privados por defecto y consentimiento del tutor para menores de edad |
 | **Cierre** | Pruebas automáticas, revisión automática en GitHub, migraciones aplicadas en Neon y despliegue |
 | **Después del MVP** | Importación programada de vacantes; almacenamiento de archivos en la nube; extracción del CV y coincidencias con IA (embeddings con `pgvector`); verificación de reseñas |
 
