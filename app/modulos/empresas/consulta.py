@@ -6,13 +6,14 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.texto import normalizar
+from app.modulos.empresas.opciones import etiquetas
 from app.modulos.vacantes.consulta import SIN_ACENTOS, VISIBLE
 
 CATEGORIAS = ("clima_laboral", "estabilidad", "crecimiento", "trato_proceso")
 
 # Promedios por empresa (solo reseñas publicadas) y número de vacantes vigentes
 RESUMEN = f"""
-  select e.id, e.nombre, e.sitio_web, e.ubicacion, e.descripcion, e.verificada,
+  select e.id, e.nombre, e.sitio_web, e.ubicacion, e.descripcion, e.sector::text as sector, e.tamano::text as tamano, e.verificada,
          count(distinct r.id) as num_resenas,
          round(avg((r.clima_laboral + r.estabilidad + r.crecimiento + r.trato_proceso) / 4.0), 2) as calificacion,
          round(avg(r.clima_laboral), 2) as clima_laboral, round(avg(r.estabilidad), 2) as estabilidad,
@@ -30,12 +31,18 @@ def _numeros(fila: dict) -> dict:
     for k in ("calificacion", *CATEGORIAS):
         d[k] = float(d[k]) if d[k] is not None else None
     d["promedios"] = {k: d.pop(k) for k in CATEGORIAS}
-    return d
+    return etiquetas(d)
 
 
 def listar(sesion: Session, *, q: str | None, ubicacion: str | None, con_vacantes: bool, ordenar: str,
-           pagina: int, por_pagina: int) -> dict:
+           pagina: int, por_pagina: int, sector: str | None = None, tamano: str | None = None) -> dict:
     filtros, params = [], {}
+    if sector:
+        filtros.append("e.sector = cast(:sector as vacantes.sector_empresa)")
+        params["sector"] = sector
+    if tamano:
+        filtros.append("e.tamano = cast(:tamano as vacantes.tamano_empresa)")
+        params["tamano"] = tamano
     if q:
         filtros.append("e.nombre_normalizado like :q")
         params["q"] = f"%{normalizar(q)}%"

@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, HttpUrl, model_validator
 
+from app.modulos.empresas.opciones import Sector, Tamano
+
 
 class DatosEstudiante(BaseModel):
     institucion: str = Field(min_length=2, max_length=200, examples=["Instituto Tecnológico de Morelia"])
@@ -19,6 +21,8 @@ class DatosEmpresa(BaseModel):
     ubicacion: str | None = Field(default=None, max_length=200, examples=["Morelia, Michoacán"])
     descripcion: str | None = Field(default=None, max_length=2000)
     cargo: str | None = Field(default=None, max_length=120, examples=["Reclutadora"])
+    sector: Sector | None = None
+    tamano: Tamano | None = Field(default=None, description="micro (1–10), pequena (11–50), mediana (51–250), grande (más de 250)")
 
 
 class SolicitudRegistro(BaseModel):

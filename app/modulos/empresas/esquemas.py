@@ -3,12 +3,16 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, HttpUrl
 
+from app.modulos.empresas.opciones import Sector, Tamano
+
 
 class PerfilEmpresa(BaseModel):
     nombre: str = Field(min_length=2, max_length=200)
     sitio_web: HttpUrl | None = None
     ubicacion: str | None = Field(default=None, max_length=200)
     descripcion: str | None = Field(default=None, max_length=2000)
+    sector: Sector | None = None
+    tamano: Tamano | None = Field(default=None, description="micro (1–10), pequena (11–50), mediana (51–250), grande (más de 250)")
 
 
 class Resena(BaseModel):

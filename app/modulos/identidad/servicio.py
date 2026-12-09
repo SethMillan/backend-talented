@@ -59,10 +59,12 @@ def registrar_cuenta(sesion: Session, identidad: Identidad, datos: SolicitudRegi
         emp = datos.empresa
         empresa_id = sesion.execute(
             text(
-                """insert into vacantes.empresas (nombre, nombre_normalizado, sitio_web, ubicacion, descripcion)
-                   values (:n, :nn, :w, :ub, :d) returning id"""
+                """insert into vacantes.empresas (nombre, nombre_normalizado, sitio_web, ubicacion, descripcion, sector, tamano)
+                   values (:n, :nn, :w, :ub, :d, cast(:sec as vacantes.sector_empresa), cast(:tam as vacantes.tamano_empresa))
+                   returning id"""
             ),
-            {"n": emp.nombre, "nn": normalizar(emp.nombre), "w": str(emp.sitio_web) if emp.sitio_web else None, "ub": emp.ubicacion, "d": emp.descripcion},
+            {"n": emp.nombre, "nn": normalizar(emp.nombre), "w": str(emp.sitio_web) if emp.sitio_web else None, "ub": emp.ubicacion,
+             "d": emp.descripcion, "sec": emp.sector, "tam": emp.tamano},
         ).scalar_one()
         sesion.execute(
             text("insert into vacantes.empresa_miembros (empresa_id, usuario_id, cargo) values (:e, :u, :c)"),

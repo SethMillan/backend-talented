@@ -10,6 +10,7 @@ from app.core.cuenta import Cuenta, obtener_cuenta, requerir_rol
 from app.core.db import obtener_sesion
 from app.modulos.empresas import consulta, propia, reportes, resenas
 from app.modulos.empresas.esquemas import PerfilEmpresa, Reporte, Resena
+from app.modulos.empresas.opciones import SECTORES, TAMANOS, Sector, Tamano
 
 router = APIRouter(tags=["empresas"])
 
@@ -18,6 +19,8 @@ router = APIRouter(tags=["empresas"])
 def listar_empresas(
     q: str | None = Query(default=None, max_length=100, description="Nombre de la empresa"),
     ubicacion: str | None = Query(default=None, max_length=100),
+    sector: Sector | None = None,
+    tamano: Tamano | None = Query(default=None, description="micro, pequena, mediana o grande"),
     con_vacantes: bool = Query(default=False, description="Solo empresas con vacantes vigentes"),
     ordenar: Literal["calificacion", "vacantes", "nombre"] = "calificacion",
     pagina: int = Query(default=1, ge=1),
@@ -27,7 +30,14 @@ def listar_empresas(
 ):
     """Empresas activas con su calificación promedio, promedios por categoría y vacantes vigentes."""
     return consulta.listar(sesion, q=q, ubicacion=ubicacion, con_vacantes=con_vacantes, ordenar=ordenar,
-                           pagina=pagina, por_pagina=por_pagina)
+                           pagina=pagina, por_pagina=por_pagina, sector=sector, tamano=tamano)
+
+
+@router.get("/empresas/opciones")
+def opciones_empresa():
+    """Sectores y tamaños válidos con su etiqueta, para los formularios y filtros del front (pública)."""
+    return {"sectores": [{"valor": k, "etiqueta": v} for k, v in SECTORES.items()],
+            "tamanos": [{"valor": k, "etiqueta": v} for k, v in TAMANOS.items()]}
 
 
 @router.get("/empresas/{empresa_id}")

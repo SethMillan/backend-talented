@@ -107,7 +107,8 @@ def cambiar_estado_usuario(sesion: Session, admin: Cuenta, usuario_id: UUID, est
 
 # ----- Empresas -----
 EMPRESAS = """
-  select e.id, e.nombre, e.sitio_web, e.ubicacion, e.estado::text as estado, e.verificada, e.creado_en,
+  select e.id, e.nombre, e.sitio_web, e.ubicacion, e.sector::text as sector, e.tamano::text as tamano,
+         e.estado::text as estado, e.verificada, e.creado_en,
          (select count(*) from vacantes.empresa_miembros m where m.empresa_id = e.id) as miembros,
          (select count(*) from vacantes.vacantes v where v.empresa_id = e.id) as vacantes_totales,
          (select count(*) from vacantes.vacantes v where v.empresa_id = e.id and v.estado = 'vigente') as vacantes_vigentes,

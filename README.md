@@ -68,7 +68,7 @@ docker compose exec api python -m app.modulos.admin degradar correo@dominio.com 
 
 ```bash
 docker compose exec api alembic upgrade head   # aplica las pendientes
-docker compose exec api alembic current        # versión actual (hoy: 0010)
+docker compose exec api alembic current        # versión actual (hoy: 0011)
 docker compose exec api alembic downgrade -1   # revierte la última
 ```
 
@@ -84,6 +84,7 @@ docker compose exec api alembic downgrade -1   # revierte la última
 | 0008 | Nivel que acredita cada curso del servicio externo |
 | 0009 | Video principal y lecciones de los cursos |
 | 0010 | Aclaraciones en la moderación de reseñas |
+| 0011 | Sector y tamaño de las empresas |
 
 > En **Neon** la 0001 se aplicó antes de usar Alembic. Ahí primero se marca con `alembic stamp 0001` y después se corre `alembic upgrade head`.
 
@@ -237,9 +238,12 @@ El CV solo usa datos que el estudiante ya tiene en su perfil: **adaptar signific
 
 | Método | Ruta | Quién | Qué hace |
 | --- | --- | --- | --- |
-| GET | `/empresas` | registrado | Empresas activas con calificación promedio, promedios por categoría y vacantes vigentes; filtros por nombre y ubicación, orden por calificación, vacantes o nombre |
+| GET | `/empresas` | registrado | Empresas activas con calificación promedio, promedios por categoría y vacantes vigentes; filtros por nombre, ubicación, sector y tamaño; orden por calificación, vacantes o nombre |
+| GET | `/empresas/opciones` | público | Sectores y tamaños válidos con su etiqueta, para formularios y filtros |
 | GET | `/empresas/{id}` | registrado | Detalle de la empresa con sus promedios y vacantes vigentes |
-| GET · PUT | `/empresa/perfil` | empresa | Consulta o edita los datos de la propia empresa (nombre, sitio web, ubicación, descripción) |
+| GET · PUT | `/empresa/perfil` | empresa | Consulta o edita los datos de la propia empresa (nombre, sitio web, ubicación, descripción, sector y tamaño) |
+
+El **tamaño** sigue la estratificación oficial en México por número de empleados: micro (1 a 10), pequeña (11 a 50), mediana (51 a 250) y grande (más de 250). El **sector** es una lista cerrada (tecnología, manufactura, servicios, comercio, salud, educación, gobierno, construcción, agroindustria, energía, finanzas u otro) para que los filtros sean confiables.
 | GET | `/empresas/{id}/resenas` | registrado | Reseñas publicadas; el autor aparece solo como "Estudiante de {carrera}" |
 | POST | `/empresas/{id}/resenas` | estudiante | Una reseña por empresa: clima laboral, estabilidad, crecimiento y trato en el proceso (1 a 5) y comentario opcional |
 | GET | `/resenas/mias` | estudiante | Reseñas propias y su estado |
