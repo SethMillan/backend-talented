@@ -24,6 +24,7 @@ services:
     container_name: talented-api
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-talented}:${POSTGRES_PASSWORD:-talented_local}@db:5432/${POSTGRES_DB:-talented}
+      DATABASE_URL_EXTERNA: ${DATABASE_URL_EXTERNA:-}   # si se llena (p. ej. Neon), la API usa esa base en vez de db
       ENTORNO: local
       AUTH_JWKS_URL: ${AUTH_JWKS_URL:-}
       AUTH_MODO_DEV: ${AUTH_MODO_DEV:-true}

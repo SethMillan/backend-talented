@@ -1,6 +1,7 @@
 """Configuración de la aplicación, leída de variables de entorno (.env)."""
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -10,6 +11,9 @@ class Configuracion(BaseSettings):
     nombre_app: str = "Talented API"
     entorno: str = "local"  # local | desarrollo | produccion
     database_url: str = "postgresql+psycopg://talented:talented_local@localhost:5432/talented"
+    # Base externa (por ejemplo, Neon). Si viene llena, se usa en lugar de database_url.
+    # Acepta la cadena tal como la da Neon: postgresql://usuario:clave@host/neondb?sslmode=require
+    database_url_externa: str | None = None
 
     # Autenticación con Neon Auth (Better Auth): la API solo valida el JWT con las llaves públicas
     auth_jwks_url: str | None = None
@@ -41,6 +45,17 @@ class Configuracion(BaseSettings):
     # Modo desarrollo: permite emitir tokens de prueba firmados localmente (NUNCA en producción)
     auth_modo_dev: bool = False
     auth_secreto_dev: str = "solo-para-desarrollo-local-cambia-esta-cadena-larga"
+
+    @model_validator(mode="after")
+    def usar_base_externa(self):
+        if self.database_url_externa and self.database_url_externa.strip():
+            url = self.database_url_externa.strip()
+            # SQLAlchemy necesita saber el controlador: postgresql:// -> postgresql+psycopg://
+            for prefijo in ("postgresql://", "postgres://"):
+                if url.startswith(prefijo):
+                    url = "postgresql+psycopg://" + url[len(prefijo):]
+            self.database_url = url
+        return self
 
 
 @lru_cache

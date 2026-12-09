@@ -87,7 +87,7 @@ docker compose exec api alembic downgrade -1   # revierte la última
 | 0011 | Sector y tamaño de las empresas |
 | 0012 | Logo de las empresas |
 
-> **Neon:** las ramas `production` y `development` del proyecto `TALENTED` ya tienen el esquema completo, hasta la migración 0012, y la tabla `alembic_version` registrada. Para aplicar migraciones futuras ahí, apunta `DATABASE_URL` a la cadena de conexión de la rama (con `sslmode=require`) y ejecuta `alembic upgrade head`. Conviene probarlas primero en `development`.
+> **Neon:** las ramas `production` y `development` del proyecto `TALENTED` ya tienen el esquema completo, hasta la migración 0012, y la tabla `alembic_version` registrada. Para que la API (y Alembic) usen Neon en lugar del Postgres de Docker, pega la cadena de conexión de la rama en `DATABASE_URL_EXTERNA` dentro de tu `.env` (consola de Neon > **Connect**; se acepta tal cual, con `postgresql://` y `sslmode=require`) y ejecuta `docker compose up -d`. Para volver a la base local, deja esa variable vacía. Las migraciones futuras se aplican igual, con `alembic upgrade head`; conviene probarlas primero en `development`.
 
 ## Variables de entorno
 
@@ -96,6 +96,7 @@ Se definen en `.env`; la plantilla es `.env.example`. **El `.env` nunca se sube 
 | Variable | Para qué sirve |
 | --- | --- |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_PORT` | Base de datos local en Docker |
+| `DATABASE_URL_EXTERNA` | Opcional: cadena de conexión de otra base (por ejemplo, Neon). Si se llena, la API la usa en lugar de la local |
 | `API_PORT` | Puerto de la API (8000 por defecto) |
 | `AUTH_JWKS_URL` | Llaves públicas de Neon Auth para validar los tokens |
 | `AUTH_MODO_DEV`, `AUTH_SECRETO_DEV` | Tokens de prueba locales (solo desarrollo) |
