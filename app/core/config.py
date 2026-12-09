@@ -1,5 +1,6 @@
 """Configuración de la aplicación, leída de variables de entorno (.env)."""
 from functools import lru_cache
+from urllib.parse import quote
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -10,10 +11,16 @@ class Configuracion(BaseSettings):
 
     nombre_app: str = "Talented API"
     entorno: str = "local"  # local | desarrollo | produccion
-    database_url: str = "postgresql+psycopg://talented:talented_local@localhost:5432/talented"
-    # Base externa (por ejemplo, Neon). Si viene llena, se usa en lugar de database_url.
+    # Base de datos. Si DATABASE_URL tiene valor (por ejemplo, la cadena de Neon), se usa esa.
+    # Si está vacía, se arma la conexión al Postgres de Docker con las variables POSTGRES_*.
     # Acepta la cadena tal como la da Neon: postgresql://usuario:clave@host/neondb?sslmode=require
-    database_url_externa: str | None = None
+    database_url: str | None = None
+    database_url_externa: str | None = None  # nombre anterior; se sigue aceptando
+    postgres_user: str = "talented"
+    postgres_password: str = "talented_local"
+    postgres_db: str = "talented"
+    postgres_host: str = "localhost"  # dentro de Docker Compose es "db"
+    postgres_port: int = 5432
 
     # Autenticación con Neon Auth (Better Auth): la API solo valida el JWT con las llaves públicas
     auth_jwks_url: str | None = None
@@ -47,15 +54,26 @@ class Configuracion(BaseSettings):
     auth_secreto_dev: str = "solo-para-desarrollo-local-cambia-esta-cadena-larga"
 
     @model_validator(mode="after")
-    def usar_base_externa(self):
-        if self.database_url_externa and self.database_url_externa.strip():
-            url = self.database_url_externa.strip()
-            # SQLAlchemy necesita saber el controlador: postgresql:// -> postgresql+psycopg://
-            for prefijo in ("postgresql://", "postgres://"):
-                if url.startswith(prefijo):
-                    url = "postgresql+psycopg://" + url[len(prefijo):]
-            self.database_url = url
+    def resolver_base_de_datos(self):
+        url = next((u.strip() for u in (self.database_url, self.database_url_externa) if u and u.strip()), None)
+        if url is None:
+            # Sin base externa: el Postgres local (en Docker, el servicio db)
+            usuario, clave = quote(self.postgres_user, safe=""), quote(self.postgres_password, safe="")
+            url = f"postgresql+psycopg://{usuario}:{clave}@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
+        # SQLAlchemy necesita saber el controlador: postgresql:// -> postgresql+psycopg://
+        for prefijo in ("postgresql://", "postgres://"):
+            if url.startswith(prefijo):
+                url = "postgresql+psycopg://" + url[len(prefijo):]
+        self.database_url = url
         return self
+
+    @property
+    def servidor_base_de_datos(self) -> str:
+        """Host y base, sin usuario ni contraseña (para mostrarlo en /salud)."""
+        from sqlalchemy.engine import make_url
+
+        u = make_url(self.database_url)
+        return f"{u.host}/{u.database}"
 
 
 @lru_cache
