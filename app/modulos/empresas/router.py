@@ -2,13 +2,13 @@
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, File, Query, Response, UploadFile, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.cuenta import Cuenta, obtener_cuenta, requerir_rol
 from app.core.db import obtener_sesion
-from app.modulos.empresas import consulta, propia, reportes, resenas
+from app.modulos.empresas import consulta, logo, propia, reportes, resenas
 from app.modulos.empresas.esquemas import PerfilEmpresa, Reporte, Resena
 from app.modulos.empresas.opciones import SECTORES, TAMANOS, Sector, Tamano
 
@@ -44,6 +44,29 @@ def opciones_empresa():
 def ver_empresa(empresa_id: UUID, _: Cuenta = Depends(obtener_cuenta), sesion: Session = Depends(obtener_sesion)):
     """Detalle de la empresa con sus promedios y sus vacantes vigentes."""
     return consulta.detalle(sesion, empresa_id)
+
+
+@router.get("/empresas/{empresa_id}/logo", response_class=Response, responses={200: {"content": {"image/webp": {}}}})
+def logo_empresa(empresa_id: UUID, sesion: Session = Depends(obtener_sesion)):
+    """Público (para usarlo directo en un <img>). Siempre es WebP de 256×256."""
+    return Response(logo.archivo(sesion, empresa_id), media_type="image/webp",
+                    headers={"Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff"})
+
+
+@router.put("/empresa/logo")
+async def subir_logo(
+    archivo: UploadFile = File(description="PNG, JPG o WebP de hasta 1 MB"),
+    cuenta: Cuenta = Depends(requerir_rol("reclutador")),
+    sesion: Session = Depends(obtener_sesion),
+):
+    """Sube o reemplaza el logo. Se reduce a 256×256, se convierte a WebP y se le quitan los metadatos."""
+    return await logo.subir(sesion, cuenta, archivo)
+
+
+@router.delete("/empresa/logo", status_code=status.HTTP_204_NO_CONTENT)
+def quitar_logo(cuenta: Cuenta = Depends(requerir_rol("reclutador")), sesion: Session = Depends(obtener_sesion)):
+    logo.quitar(sesion, cuenta)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/empresa/perfil")

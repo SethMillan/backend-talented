@@ -6,6 +6,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.texto import normalizar
+from app.modulos.empresas.logo import url as logo_url
 from app.modulos.empresas.opciones import etiquetas
 from app.modulos.vacantes.consulta import SIN_ACENTOS, VISIBLE
 
@@ -13,7 +14,7 @@ CATEGORIAS = ("clima_laboral", "estabilidad", "crecimiento", "trato_proceso")
 
 # Promedios por empresa (solo reseñas publicadas) y número de vacantes vigentes
 RESUMEN = f"""
-  select e.id, e.nombre, e.sitio_web, e.ubicacion, e.descripcion, e.sector::text as sector, e.tamano::text as tamano, e.verificada,
+  select e.id, e.nombre, e.sitio_web, e.ubicacion, e.descripcion, e.sector::text as sector, e.tamano::text as tamano, e.verificada, e.logo_actualizado_en,
          count(distinct r.id) as num_resenas,
          round(avg((r.clima_laboral + r.estabilidad + r.crecimiento + r.trato_proceso) / 4.0), 2) as calificacion,
          round(avg(r.clima_laboral), 2) as clima_laboral, round(avg(r.estabilidad), 2) as estabilidad,
@@ -31,6 +32,7 @@ def _numeros(fila: dict) -> dict:
     for k in ("calificacion", *CATEGORIAS):
         d[k] = float(d[k]) if d[k] is not None else None
     d["promedios"] = {k: d.pop(k) for k in CATEGORIAS}
+    d["logo_url"] = logo_url(d["id"], d.pop("logo_actualizado_en"))
     return etiquetas(d)
 
 

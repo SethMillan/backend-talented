@@ -99,7 +99,7 @@ def detalle(sesion: Session, vacante_id: UUID) -> dict:
     fila = sesion.execute(
         text(
             f"""select {COLUMNAS_VACANTE}, e.sitio_web as empresa_sitio_web, e.ubicacion as empresa_ubicacion,
-                       e.verificada as empresa_verificada, f.tipo::text as tipo_fuente
+                       e.verificada as empresa_verificada, e.logo_actualizado_en as empresa_logo, f.tipo::text as tipo_fuente
                 from {FROM_VACANTE} where v.id = :id and {VISIBLE}"""
         ),
         {"id": vacante_id},
@@ -107,6 +107,9 @@ def detalle(sesion: Session, vacante_id: UUID) -> dict:
     if fila is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "La vacante no existe o ya no está disponible")
     datos = dict(fila)
+    from app.modulos.empresas.logo import url as logo_url  # import local: empresas depende de vacantes
+
+    datos["empresa_logo_url"] = logo_url(datos["empresa_id"], datos.pop("empresa_logo")) if datos["empresa_id"] else None
     return {
         **datos,
         "es_linkedin": "linkedin.com" in (datos["enlace_aplicar"] or ""),

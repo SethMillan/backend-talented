@@ -25,7 +25,7 @@ API de **Talented**, la plataforma que conecta a estudiantes y recién egresados
 | Base de datos | PostgreSQL 18 con `pgvector` y `citext`: **Neon** en la nube y **Docker** para pruebas locales |
 | Acceso a datos y migraciones | SQLAlchemy 2 (psycopg 3) · Alembic con migraciones en SQL |
 | Autenticación | **Neon Auth** (Better Auth) con Google y correo; la API solo valida el JWT con las llaves públicas (JWKS) |
-| PDF | pypdf (leer el CV) · reportlab (generar el CV adaptado) |
+| PDF e imágenes | pypdf (leer el CV) · reportlab (generar el CV adaptado) · Pillow (logos) |
 | Llamadas a APIs externas | httpx |
 | Contenedores | Docker Compose (servicios `db` y `api`) |
 
@@ -68,7 +68,7 @@ docker compose exec api python -m app.modulos.admin degradar correo@dominio.com 
 
 ```bash
 docker compose exec api alembic upgrade head   # aplica las pendientes
-docker compose exec api alembic current        # versión actual (hoy: 0011)
+docker compose exec api alembic current        # versión actual (hoy: 0012)
 docker compose exec api alembic downgrade -1   # revierte la última
 ```
 
@@ -85,6 +85,7 @@ docker compose exec api alembic downgrade -1   # revierte la última
 | 0009 | Video principal y lecciones de los cursos |
 | 0010 | Aclaraciones en la moderación de reseñas |
 | 0011 | Sector y tamaño de las empresas |
+| 0012 | Logo de las empresas |
 
 > En **Neon** la 0001 se aplicó antes de usar Alembic. Ahí primero se marca con `alembic stamp 0001` y después se corre `alembic upgrade head`.
 
@@ -240,6 +241,8 @@ El CV solo usa datos que el estudiante ya tiene en su perfil: **adaptar signific
 | --- | --- | --- | --- |
 | GET | `/empresas` | registrado | Empresas activas con calificación promedio, promedios por categoría y vacantes vigentes; filtros por nombre, ubicación, sector y tamaño; orden por calificación, vacantes o nombre |
 | GET | `/empresas/opciones` | público | Sectores y tamaños válidos con su etiqueta, para formularios y filtros |
+| GET | `/empresas/{id}/logo` | público | Logo de la empresa (WebP de 256×256), para usarlo directo en un `<img>` |
+| PUT · DELETE | `/empresa/logo` | empresa | Sube (PNG, JPG o WebP de hasta 1 MB) o quita el logo; el directorio, el perfil y el detalle de las vacantes traen `logo_url` |
 | GET | `/empresas/{id}` | registrado | Detalle de la empresa con sus promedios y vacantes vigentes |
 | GET · PUT | `/empresa/perfil` | empresa | Consulta o edita los datos de la propia empresa (nombre, sitio web, ubicación, descripción, sector y tamaño) |
 
@@ -309,7 +312,7 @@ docker compose exec api python -m app.modulos.vacantes.importadores adzuna
 - **Control de acceso:** cada ruta revisa el rol (estudiante, empresa o administrador). Las cuentas suspendidas reciben 403, y cada quien solo puede ver y modificar sus propios datos.
 - **Aviso de privacidad:** para registrarse hay que aceptarlo, y se guarda la versión aceptada.
 - **Visibilidad del perfil:** el estudiante decide qué secciones ven las empresas. La fecha de nacimiento y el correo nunca se muestran.
-- **Archivos:** los PDF se validan por su contenido (no solo por la extensión) y se guardan con nombres generados, nunca con el nombre que trae el archivo.
+- **Archivos:** los PDF se validan por su contenido (no solo por la extensión) y se guardan con nombres generados, nunca con el nombre que trae el archivo. Los logos se vuelven a generar en el servidor (256×256, WebP): se eliminan los metadatos, como la ubicación GPS, y cualquier contenido escondido en la imagen. Los estudiantes no tienen foto de perfil a propósito, para evitar discriminación por apariencia en los procesos de selección.
 - **Auditoría:** las acciones importantes quedan en `auditoria.eventos_auditoria`. Esa tabla solo admite inserciones: un trigger impide editar o borrar registros.
 - **Secretos:** se leen del `.env`, que no se sube al repositorio.
 
