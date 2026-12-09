@@ -87,7 +87,7 @@ docker compose exec api alembic downgrade -1   # revierte la última
 | 0011 | Sector y tamaño de las empresas |
 | 0012 | Logo de las empresas |
 
-> En **Neon** la 0001 se aplicó antes de usar Alembic. Ahí primero se marca con `alembic stamp 0001` y después se corre `alembic upgrade head`.
+> **Neon:** las ramas `production` y `development` del proyecto `TALENTED` ya tienen el esquema completo, hasta la migración 0012, y la tabla `alembic_version` registrada. Para aplicar migraciones futuras ahí, apunta `DATABASE_URL` a la cadena de conexión de la rama (con `sslmode=require`) y ejecuta `alembic upgrade head`. Conviene probarlas primero en `development`.
 
 ## Variables de entorno
 
@@ -311,7 +311,7 @@ docker compose exec api python -m app.modulos.vacantes.importadores adzuna
 
 | Servicio | Para qué | Estado |
 | --- | --- | --- |
-| **Neon** (Postgres) | Base de datos en la nube | Proyecto `TALENTED`; hoy tiene aplicada la migración 0001 |
+| **Neon** (Postgres) | Base de datos en la nube | Proyecto `TALENTED`; ramas `production` y `development` al día con la migración 0012 |
 | **Neon Auth** | Inicio de sesión con Google y correo | Activo en la rama de desarrollo; la API valida el JWT |
 | **Adzuna API** (México) | Importar vacantes de prácticas y primer empleo | Listo; necesita `ADZUNA_APP_ID` y `ADZUNA_APP_KEY` (gratis en developer.adzuna.com) |
 | **Jooble API** (México) | Importar vacantes | Listo; necesita `JOOBLE_API_KEY` (gratis en jooble.org/api/about). Solo entrega un fragmento de la descripción y la llave tiene un límite de peticiones |
@@ -349,7 +349,7 @@ docker compose exec api python -m app.modulos.vacantes.importadores adzuna
 
 | Bloque | Qué incluye |
 | --- | --- |
-| **Cierre** | Pruebas automáticas, revisión automática en GitHub, migraciones aplicadas en Neon y despliegue |
+| **Cierre** | Pruebas automáticas, revisión automática en GitHub y despliegue |
 | **Después del MVP** | Importación programada de vacantes; almacenamiento de archivos en la nube; extracción del CV y coincidencias con IA (embeddings con `pgvector`); verificación de reseñas |
 
 ## Convención de commits
