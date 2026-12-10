@@ -183,6 +183,7 @@ El detalle de cada campo está en `/docs`.
 | Método | Ruta | Quién | Qué hace |
 | --- | --- | --- | --- |
 | GET | `/empresa/vacantes` | empresa | Vacantes de la empresa |
+| GET | `/empresa/vacantes/{id}` | empresa | Detalle de una vacante propia en cualquier estado (incluidas pausadas y retiradas), con sus habilidades |
 | POST | `/empresa/vacantes` | empresa | Publica una vacante con sus habilidades requeridas; si no se indica fecha, vence en 60 días |
 | PUT | `/empresa/vacantes/{id}` | empresa | Edita una vacante |
 | PATCH | `/empresa/vacantes/{id}/estado` | empresa | Pausa, reanuda o retira una vacante |

@@ -18,6 +18,12 @@ def mis_vacantes(cuenta: Cuenta = Depends(solo_reclutador), sesion: Session = De
     return empresa.listar_propias(sesion, cuenta)
 
 
+@router.get("/{vacante_id}")
+def ver_mi_vacante(vacante_id: UUID, cuenta: Cuenta = Depends(solo_reclutador), sesion: Session = Depends(obtener_sesion)):
+    """Detalle de una vacante propia en cualquier estado (vigente, pausada, vencida o retirada), con sus habilidades."""
+    return empresa.ver_propia(sesion, cuenta, vacante_id)
+
+
 @router.post("", status_code=status.HTTP_201_CREATED)
 def publicar_vacante(datos: VacanteEmpresa, cuenta: Cuenta = Depends(solo_reclutador), sesion: Session = Depends(obtener_sesion)):
     """Publica una vacante de la empresa. Si no se indica `vence_en`, vence en 60 días."""

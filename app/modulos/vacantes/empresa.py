@@ -105,6 +105,10 @@ def cambiar_estado(sesion: Session, cuenta: Cuenta, vacante_id: UUID, cambio: Ca
     return _vacante_propia(sesion, empresa_id, vacante_id)
 
 
+def ver_propia(sesion: Session, cuenta: Cuenta, vacante_id: UUID) -> dict:
+    return _vacante_propia(sesion, empresa_de(sesion, cuenta), vacante_id)
+
+
 def listar_propias(sesion: Session, cuenta: Cuenta) -> list[dict]:
     empresa_id = empresa_de(sesion, cuenta)
     filas = sesion.execute(
