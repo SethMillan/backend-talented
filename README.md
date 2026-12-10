@@ -68,7 +68,7 @@ docker compose exec api python -m app.modulos.admin degradar correo@dominio.com 
 
 ```bash
 docker compose exec api alembic upgrade head   # aplica las pendientes
-docker compose exec api alembic current        # versión actual (hoy: 0012)
+docker compose exec api alembic current        # versión actual (hoy: 0013)
 docker compose exec api alembic downgrade -1   # revierte la última
 ```
 
@@ -86,8 +86,9 @@ docker compose exec api alembic downgrade -1   # revierte la última
 | 0010 | Aclaraciones en la moderación de reseñas |
 | 0011 | Sector y tamaño de las empresas |
 | 0012 | Logo de las empresas |
+| 0013 | Seguimiento de candidatos por vacante (nuevo, guardado, descartado) |
 
-> **Neon:** las ramas `production` y `development` del proyecto `TALENTED` ya tienen el esquema completo, hasta la migración 0012, y la tabla `alembic_version` registrada. Para que la API (y Alembic) usen Neon en lugar del Postgres de Docker, pega la cadena de conexión de la rama en `DATABASE_URL` dentro de tu `.env` (consola de Neon > **Connect**; se acepta tal cual, con `postgresql://` y `sslmode=require`) y ejecuta `docker compose up -d`. Para volver a la base local, deja esa variable vacía. Las migraciones futuras se aplican igual, con `alembic upgrade head`; conviene probarlas primero en `development`.
+> **Neon:** las ramas `production` y `development` del proyecto `TALENTED` ya tienen el esquema completo, hasta la migración 0013, y la tabla `alembic_version` registrada. Para que la API (y Alembic) usen Neon en lugar del Postgres de Docker, pega la cadena de conexión de la rama en `DATABASE_URL` dentro de tu `.env` (consola de Neon > **Connect**; se acepta tal cual, con `postgresql://` y `sslmode=require`) y ejecuta `docker compose up -d`. Para volver a la base local, deja esa variable vacía. Las migraciones futuras se aplican igual, con `alembic upgrade head`; conviene probarlas primero en `development`.
 
 ## Variables de entorno
 
@@ -187,6 +188,9 @@ El detalle de cada campo está en `/docs`.
 | POST | `/empresa/vacantes` | empresa | Publica una vacante con sus habilidades requeridas; si no se indica fecha, vence en 60 días |
 | PUT | `/empresa/vacantes/{id}` | empresa | Edita una vacante |
 | PATCH | `/empresa/vacantes/{id}/estado` | empresa | Pausa, reanuda o retira una vacante |
+| GET | `/empresa/candidatos` | empresa | Estudiantes que coinciden con sus vacantes (filtros `vacante_id`, `estado`, `minimo`), solo con lo que cada uno dejó visible y nunca su correo; `conteo` por seguimiento |
+| GET | `/empresa/candidatos/{estudiante_id}?vacante_id=` | empresa | Perfil del candidato filtrado por su visibilidad, insignias públicas, coincidencia (cumplidas y brechas) y, si lo compartió, el nivel de cada rasgo del Big Five |
+| PUT | `/empresa/candidatos/{estudiante_id}/seguimiento` | empresa | Marca al candidato como nuevo, guardado o descartado para una vacante (privado de la empresa) |
 
 ### Coincidencias
 
@@ -313,7 +317,7 @@ docker compose exec api python -m app.modulos.vacantes.importadores adzuna
 
 | Servicio | Para qué | Estado |
 | --- | --- | --- |
-| **Neon** (Postgres) | Base de datos en la nube | Proyecto `TALENTED`; ramas `production` y `development` al día con la migración 0012 |
+| **Neon** (Postgres) | Base de datos en la nube | Proyecto `TALENTED`; ramas `production` y `development` al día con la migración 0013 |
 | **Neon Auth** | Inicio de sesión con Google y correo | Activo en la rama de desarrollo; la API valida el JWT |
 | **Adzuna API** (México) | Importar vacantes de prácticas y primer empleo | Listo; necesita `ADZUNA_APP_ID` y `ADZUNA_APP_KEY` (gratis en developer.adzuna.com) |
 | **Jooble API** (México) | Importar vacantes | Listo; necesita `JOOBLE_API_KEY` (gratis en jooble.org/api/about). Solo entrega un fragmento de la descripción y la llave tiene un límite de peticiones |
