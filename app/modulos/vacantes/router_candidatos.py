@@ -19,12 +19,15 @@ def mis_candidatos(
     estado: candidatos.EstadoSeguimiento | None = Query(default=None, description="nuevo, guardado o descartado"),
     minimo: float = Query(default=0, ge=0, le=100, description="Porcentaje mínimo de coincidencia"),
     limite: int = Query(default=100, ge=1, le=300),
+    postulados: bool = Query(default=False, description="Solo quienes se postularon"),
     cuenta: Cuenta = Depends(solo_reclutador),
     sesion: Session = Depends(obtener_sesion),
 ):
     """Estudiantes que coinciden con las vacantes de la empresa, de mayor a menor coincidencia.
-    Solo trae lo que cada estudiante dejó visible; nunca su correo. `conteo` resume el seguimiento."""
-    return candidatos.listar(sesion, cuenta, vacante_id=vacante_id, estado=estado, minimo=minimo, limite=limite)
+    Primero quienes se postularon. Solo trae lo que cada estudiante dejó visible; el correo solo en el detalle
+    y si el estudiante lo permite. `conteo` resume el seguimiento y cuántos se postularon."""
+    return candidatos.listar(sesion, cuenta, vacante_id=vacante_id, estado=estado, minimo=minimo, limite=limite,
+                             postulados=postulados)
 
 
 @router.get("/{estudiante_id}")

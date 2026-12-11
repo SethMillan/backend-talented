@@ -5,8 +5,8 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 # Secciones que el estudiante puede mostrar u ocultar a las empresas (casillas de visibilidad).
-# La fecha de nacimiento y el correo nunca se comparten con empresas.
-SECCIONES = ("resumen", "datos_academicos", "estudios", "experiencias", "habilidades", "idiomas", "insignias")
+# La fecha de nacimiento nunca se comparte. El correo solo si el estudiante activa «contacto».
+SECCIONES = ("resumen", "datos_academicos", "estudios", "experiencias", "habilidades", "idiomas", "insignias", "contacto")
 
 
 class Visibilidad(BaseModel):
@@ -17,6 +17,8 @@ class Visibilidad(BaseModel):
     habilidades: bool = True
     idiomas: bool = True
     insignias: bool = True
+    # Apagado por defecto: con él, las empresas ven el correo e invitan a postularse.
+    contacto: bool = False
 
 
 class CambiosPerfil(BaseModel):

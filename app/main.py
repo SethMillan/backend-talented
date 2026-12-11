@@ -17,6 +17,7 @@ from app.modulos.vacantes.router import router as router_vacantes
 from app.modulos.vacantes.router_empresa import router as router_empresa_vacantes
 from app.modulos.vacantes.router_candidatos import router as router_candidatos
 from app.modulos.vacantes.router_importacion import router as router_importaciones
+from app.modulos.vacantes.router_postulaciones import router as router_postulaciones
 
 configuracion = obtener_configuracion()
 
@@ -32,6 +33,7 @@ app.include_router(router_perfil)
 app.include_router(router_catalogo)
 app.include_router(router_empresa_vacantes)
 app.include_router(router_candidatos)
+app.include_router(router_postulaciones)
 app.include_router(router_vacantes)
 app.include_router(router_importaciones)
 app.include_router(router_coincidencias)

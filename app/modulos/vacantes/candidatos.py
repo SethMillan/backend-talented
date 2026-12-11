@@ -2,8 +2,9 @@
 
 - La empresa solo ve candidatos de sus propias vacantes.
 - Se muestran nombre, coincidencia y las secciones del perfil que el estudiante dejó visibles (casillas de visibilidad).
-- Nunca se muestran correo, fecha de nacimiento ni puntajes del Big Five: del Big Five solo el nivel por rasgo,
-  y solo si el estudiante compartió una evaluación.
+- Nunca se muestran fecha de nacimiento ni puntajes del Big Five: del Big Five solo el nivel por rasgo,
+  y solo si el estudiante compartió una evaluación. El correo solo si el estudiante activó «contacto».
+- Se indica si el estudiante se postuló a la vacante y si la empresa ya lo invitó.
 - El seguimiento (nuevo, guardado, descartado) es privado de la empresa.
 """
 from typing import Literal
@@ -47,13 +48,13 @@ def _actualizar_coincidencias(sesion: Session, vacante_ids: list[UUID]) -> None:
 
 
 def listar(sesion: Session, cuenta: Cuenta, *, vacante_id: UUID | None, estado: str | None,
-           minimo: float, limite: int) -> dict:
+           minimo: float, limite: int, postulados: bool = False) -> dict:
     empresa_id = empresa_de(sesion, cuenta)
     vacantes = _vacantes_propias(sesion, empresa_id, vacante_id)
     _actualizar_coincidencias(sesion, [v["id"] for v in vacantes if v["estado"] == "vigente"])
     ids = [v["id"] for v in vacantes]
     if not ids:
-        return {"total": 0, "candidatos": [], "conteo": {"nuevo": 0, "guardado": 0, "descartado": 0}}
+        return {"total": 0, "candidatos": [], "conteo": {"nuevo": 0, "guardado": 0, "descartado": 0, "postulados": 0}}
     filas = sesion.execute(
         text("""select u.id as estudiante_id, u.nombre, p.secciones_visibles,
                        e.carrera, e.institucion, e.semestre, e.es_egresado,
@@ -62,22 +63,32 @@ def listar(sesion: Session, cuenta: Cuenta, *, vacante_id: UUID | None, estado: 
                        (select count(*) from matching.gaps g where g.coincidencia_id = c.id) as brechas,
                        (select count(*) from aprendizaje.insignias i where i.usuario_id = u.id and i.publica) as insignias,
                        exists (select 1 from autoconocimiento.evaluaciones_big_five b
-                               where b.usuario_id = u.id and not b.privada) as comparte_big_five
+                               where b.usuario_id = u.id and not b.privada) as comparte_big_five,
+                       pst.creada_en as postulado_en,
+                       inv.creada_en as invitado_en
                 from matching.coincidencias c
                 join vacantes.vacantes v on v.id = c.vacante_id
                 join perfil.perfiles p on p.id = c.perfil_id
                 join perfil.estudiantes e on e.usuario_id = p.estudiante_id
                 join identidad.usuarios u on u.id = e.usuario_id
                 left join vacantes.seguimiento_candidatos s on s.vacante_id = v.id and s.estudiante_id = u.id
-                where c.vacante_id = any(cast(:ids as uuid[])) and u.estado = 'activo' and c.porcentaje >= :min
-                order by c.porcentaje desc, u.nombre"""),
+                left join vacantes.postulaciones pst on pst.vacante_id = v.id and pst.estudiante_id = u.id
+                                                     and pst.estado = 'enviada'
+                left join vacantes.invitaciones inv on inv.vacante_id = v.id and inv.estudiante_id = u.id
+                where c.vacante_id = any(cast(:ids as uuid[])) and u.estado = 'activo'
+                  and (c.porcentaje >= :min or pst.id is not null)
+                order by (pst.id is not null) desc, c.porcentaje desc, u.nombre"""),
         {"ids": [str(i) for i in ids], "min": minimo},
     ).mappings().all()
-    conteo = {"nuevo": 0, "guardado": 0, "descartado": 0}
+    conteo = {"nuevo": 0, "guardado": 0, "descartado": 0, "postulados": 0}
     candidatos = []
     for f in filas:
         conteo[f["seguimiento"]] += 1
+        if f["postulado_en"]:
+            conteo["postulados"] += 1
         if estado and f["seguimiento"] != estado:
+            continue
+        if postulados and not f["postulado_en"]:
             continue
         vis = Visibilidad(**(f["secciones_visibles"] or {}))
         academicos = vis.datos_academicos
@@ -89,6 +100,8 @@ def listar(sesion: Session, cuenta: Cuenta, *, vacante_id: UUID | None, estado: 
             "explicacion": f["explicacion"], "brechas": f["brechas"],
             "insignias": f["insignias"] if vis.insignias else None,
             "comparte_big_five": f["comparte_big_five"], "seguimiento": f["seguimiento"],
+            "postulado_en": f["postulado_en"], "invitado_en": f["invitado_en"],
+            "acepta_contacto": vis.contacto,
             "secciones_visibles": vis.model_dump(),
         })
     total = len(candidatos)
@@ -158,7 +171,19 @@ def detalle(sesion: Session, cuenta: Cuenta, estudiante_id: UUID, vacante_id: UU
             "calculada_en": coincidencia["calculada_en"],
         },
         "seguimiento": coincidencia["seguimiento"],
+        # Contacto: solo si el estudiante lo permitió en su visibilidad
+        "acepta_contacto": vis.contacto,
+        "correo": perfil["correo"] if vis.contacto else None,
+        "postulacion": _una(sesion, """select estado::text as estado, creada_en, actualizada_en from vacantes.postulaciones
+                                     where vacante_id = :v and estudiante_id = :u""", vacante_id, estudiante_id),
+        "invitacion": _una(sesion, """select creada_en, vista_en from vacantes.invitaciones
+                                    where vacante_id = :v and estudiante_id = :u""", vacante_id, estudiante_id),
     }
+
+
+def _una(sesion: Session, sql: str, vacante_id: UUID, estudiante_id: UUID) -> dict | None:
+    fila = sesion.execute(text(sql), {"v": vacante_id, "u": estudiante_id}).mappings().first()
+    return dict(fila) if fila else None
 
 
 def cambiar_seguimiento(sesion: Session, cuenta: Cuenta, estudiante_id: UUID, vacante_id: UUID,

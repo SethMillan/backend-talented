@@ -68,7 +68,7 @@ docker compose exec api python -m app.modulos.admin degradar correo@dominio.com 
 
 ```bash
 docker compose exec api alembic upgrade head   # aplica las pendientes
-docker compose exec api alembic current        # versión actual (hoy: 0013)
+docker compose exec api alembic current        # versión actual (hoy: 0014)
 docker compose exec api alembic downgrade -1   # revierte la última
 ```
 
@@ -87,8 +87,9 @@ docker compose exec api alembic downgrade -1   # revierte la última
 | 0011 | Sector y tamaño de las empresas |
 | 0012 | Logo de las empresas |
 | 0013 | Seguimiento de candidatos por vacante (nuevo, guardado, descartado) |
+| 0014 | Postulaciones de estudiantes e invitaciones de empresas a postularse |
 
-> **Neon:** las ramas `production` y `development` del proyecto `TALENTED` ya tienen el esquema completo, hasta la migración 0013, y la tabla `alembic_version` registrada. Para que la API (y Alembic) usen Neon en lugar del Postgres de Docker, pega la cadena de conexión de la rama en `DATABASE_URL` dentro de tu `.env` (consola de Neon > **Connect**; se acepta tal cual, con `postgresql://` y `sslmode=require`) y ejecuta `docker compose up -d`. Para volver a la base local, deja esa variable vacía. Las migraciones futuras se aplican igual, con `alembic upgrade head`; conviene probarlas primero en `development`.
+> **Neon:** las ramas `production` y `development` del proyecto `TALENTED` ya tienen el esquema completo, hasta la migración 0014, y la tabla `alembic_version` registrada. Para que la API (y Alembic) usen Neon en lugar del Postgres de Docker, pega la cadena de conexión de la rama en `DATABASE_URL` dentro de tu `.env` (consola de Neon > **Connect**; se acepta tal cual, con `postgresql://` y `sslmode=require`) y ejecuta `docker compose up -d`. Para volver a la base local, deja esa variable vacía. Las migraciones futuras se aplican igual, con `alembic upgrade head`; conviene probarlas primero en `development`.
 
 ## Variables de entorno
 
@@ -156,7 +157,7 @@ El detalle de cada campo está en `/docs`.
 | --- | --- | --- | --- |
 | GET | `/perfil` | estudiante | Perfil completo: datos académicos, estudios, experiencia, habilidades, idiomas, insignias y casillas de visibilidad |
 | PATCH | `/perfil` | estudiante | Edita resumen y datos académicos; marca los datos como revisados |
-| PUT | `/perfil/visibilidad` | estudiante | Elige qué secciones pueden ver las empresas |
+| PUT | `/perfil/visibilidad` | estudiante | Elige qué secciones pueden ver las empresas y si comparte su correo (`contacto`, apagado por defecto) |
 | POST · PUT · DELETE | `/perfil/estudios[/{id}]` | estudiante | Agrega, reemplaza o borra un estudio |
 | POST · PUT · DELETE | `/perfil/experiencias[/{id}]` | estudiante | Agrega, reemplaza o borra una experiencia |
 | PUT · DELETE | `/perfil/habilidades/{habilidad_id}` | estudiante | Asigna o quita una habilidad; los idiomas llevan nivel MCER (1=A1 … 6=C2) |
@@ -179,6 +180,18 @@ El detalle de cada campo está en `/docs`.
 | GET | `/vacantes` | registrado | Vacantes vigentes con filtros: texto, estado, ciudad, modalidad, tipo (residencia, prácticas o primer empleo), carrera y habilidad. Para estudiantes incluye el % de coincidencia y permite `ordenar=coincidencia` y `minimo_coincidencia` |
 | GET | `/vacantes/{id}` | registrado | Detalle con descripción, empresa, habilidades requeridas y enlace para aplicar (indica si es de LinkedIn) |
 
+### Postulaciones e invitaciones
+
+| Método | Ruta | Quién | Qué hace |
+| --- | --- | --- | --- |
+| GET | `/vacantes/{id}/postulacion` | estudiante | Si se postuló a la vacante y si la empresa lo invitó |
+| POST | `/vacantes/{id}/postulacion` | estudiante | Registra la postulación (solo vacantes vigentes; si la había retirado, la reactiva) y regresa el enlace para completar la solicitud |
+| DELETE | `/vacantes/{id}/postulacion` | estudiante | Retira la postulación |
+| GET | `/postulaciones` | estudiante | Sus postulaciones con la vacante, la empresa y su % de coincidencia |
+| GET | `/invitaciones` | estudiante | Invitaciones de empresas a postularse |
+| PUT | `/invitaciones/{id}/vista` | estudiante | Marca una invitación como vista |
+| POST | `/empresa/candidatos/{estudiante_id}/invitacion` | empresa | Invita a un candidato a postularse a una vacante vigente propia; solo si el estudiante comparte su correo (si no, 403). Una invitación por vacante y estudiante |
+
 ### Vacantes de la empresa
 
 | Método | Ruta | Quién | Qué hace |
@@ -188,8 +201,8 @@ El detalle de cada campo está en `/docs`.
 | POST | `/empresa/vacantes` | empresa | Publica una vacante con sus habilidades requeridas; si no se indica fecha, vence en 60 días |
 | PUT | `/empresa/vacantes/{id}` | empresa | Edita una vacante |
 | PATCH | `/empresa/vacantes/{id}/estado` | empresa | Pausa, reanuda o retira una vacante |
-| GET | `/empresa/candidatos` | empresa | Estudiantes que coinciden con sus vacantes (filtros `vacante_id`, `estado`, `minimo`), solo con lo que cada uno dejó visible y nunca su correo; `conteo` por seguimiento |
-| GET | `/empresa/candidatos/{estudiante_id}?vacante_id=` | empresa | Perfil del candidato filtrado por su visibilidad, insignias públicas, coincidencia (cumplidas y brechas) y, si lo compartió, el nivel de cada rasgo del Big Five |
+| GET | `/empresa/candidatos` | empresa | Estudiantes que coinciden con sus vacantes (filtros `vacante_id`, `estado`, `minimo`, `postulados`), primero quienes se postularon; solo con lo que cada uno dejó visible; `conteo` por seguimiento y de postulados |
+| GET | `/empresa/candidatos/{estudiante_id}?vacante_id=` | empresa | Perfil del candidato filtrado por su visibilidad, insignias públicas, coincidencia (cumplidas y brechas), si se postuló o ya fue invitado, su correo solo si lo comparte y, si lo compartió, el nivel de cada rasgo del Big Five |
 | PUT | `/empresa/candidatos/{estudiante_id}/seguimiento` | empresa | Marca al candidato como nuevo, guardado o descartado para una vacante (privado de la empresa) |
 
 ### Coincidencias
@@ -317,7 +330,7 @@ docker compose exec api python -m app.modulos.vacantes.importadores adzuna
 
 | Servicio | Para qué | Estado |
 | --- | --- | --- |
-| **Neon** (Postgres) | Base de datos en la nube | Proyecto `TALENTED`; ramas `production` y `development` al día con la migración 0013 |
+| **Neon** (Postgres) | Base de datos en la nube | Proyecto `TALENTED`; ramas `production` y `development` al día con la migración 0014 |
 | **Neon Auth** | Inicio de sesión con Google y correo | Activo en la rama de desarrollo; la API valida el JWT |
 | **Adzuna API** (México) | Importar vacantes de prácticas y primer empleo | Listo; necesita `ADZUNA_APP_ID` y `ADZUNA_APP_KEY` (gratis en developer.adzuna.com) |
 | **Jooble API** (México) | Importar vacantes | Listo; necesita `JOOBLE_API_KEY` (gratis en jooble.org/api/about). Solo entrega un fragmento de la descripción y la llave tiene un límite de peticiones |
@@ -336,7 +349,7 @@ docker compose exec api python -m app.modulos.vacantes.importadores adzuna
 - **Autenticación:** la delega Neon Auth (OAuth con Google). La API no guarda contraseñas y valida cada token con llaves públicas.
 - **Control de acceso:** cada ruta revisa el rol (estudiante, empresa o administrador). Las cuentas suspendidas reciben 403, y cada quien solo puede ver y modificar sus propios datos.
 - **Aviso de privacidad:** para registrarse hay que aceptarlo, y se guarda la versión aceptada.
-- **Visibilidad del perfil:** el estudiante decide qué secciones ven las empresas. La fecha de nacimiento y el correo nunca se muestran.
+- **Visibilidad del perfil:** el estudiante decide qué secciones ven las empresas. La fecha de nacimiento nunca se muestra, y el correo solo si el estudiante activa «contacto» (apagado por defecto); sin eso, las empresas tampoco pueden invitarlo.
 - **Archivos:** los PDF se validan por su contenido (no solo por la extensión) y se guardan con nombres generados, nunca con el nombre que trae el archivo. Los logos se vuelven a generar en el servidor (256×256, WebP): se eliminan los metadatos, como la ubicación GPS, y cualquier contenido escondido en la imagen. Los estudiantes no tienen foto de perfil a propósito, para evitar discriminación por apariencia en los procesos de selección.
 - **Auditoría:** las acciones importantes quedan en `auditoria.eventos_auditoria`. Esa tabla solo admite inserciones: un trigger impide editar o borrar registros.
 - **Secretos:** se leen del `.env`, que no se sube al repositorio.
@@ -346,8 +359,8 @@ docker compose exec api python -m app.modulos.vacantes.importadores adzuna
 - **Extracción del CV:** funciona con reglas (encabezados, fechas y el catálogo), no con IA. Un PDF escaneado no se puede leer, y un CV a dos columnas puede salir desordenado. Por eso todo lo extraído queda marcado como `extraido_cv` para que el estudiante lo revise.
 - **Coincidencias:** se calculan con reglas transparentes, no con embeddings. Las vacantes importadas solo tienen las habilidades que se detectan en su texto, así que su porcentaje es menos preciso.
 - **Vacantes importadas:** se importan a mano o desde la consola (todavía no hay tarea programada). El tipo, la modalidad y las habilidades se deducen del texto y pueden fallar en anuncios poco claros.
-- **Big Five:** es una herramienta de orientación, no un diagnóstico (RF-34). La traducción al español es propia y no está validada en población mexicana. El puntaje 0–100 es el porcentaje de la escala, no un percentil, porque no hay normas de referencia. Los niveles bajo, medio y alto usan cortes fijos (40 y 60). El consentimiento del tutor se registra con el nombre que captura el estudiante, sin verificar su identidad. Las empresas todavía no tienen una vista de perfiles de estudiantes, así que lo que el estudiante comparte aún no se muestra en ningún lado.
-- **Postulaciones:** el estudiante aplica en el enlace de la vacante; Talented no guarda postulaciones.
+- **Big Five:** es una herramienta de orientación, no un diagnóstico (RF-34). La traducción al español es propia y no está validada en población mexicana. El puntaje 0–100 es el porcentaje de la escala, no un percentil, porque no hay normas de referencia. Los niveles bajo, medio y alto usan cortes fijos (40 y 60). El consentimiento del tutor se registra con el nombre que captura el estudiante, sin verificar su identidad. Las empresas ven solo el nivel de cada rasgo, y solo si el estudiante compartió su evaluación.
+- **Postulaciones e invitaciones:** Talented registra que el estudiante se postuló, pero la solicitud se completa en el enlace de la vacante. Las invitaciones se ven dentro de Talented: todavía no se envían correos ni notificaciones.
 - **Archivos:** en local se guardan en un volumen de Docker (`talented-almacen`), no en un almacenamiento en la nube.
 - **Base local:** el Docker de este repositorio es solo para pruebas; los datos reales viven en Neon.
 
